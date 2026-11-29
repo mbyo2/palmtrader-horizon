@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,11 @@ import PalmcaciaLogo from '@/components/brand/PalmcaciaLogo';
 
 const Auth = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [formData, setFormData] = useState({
@@ -92,9 +95,18 @@ const Auth = () => {
       return;
     }
 
+    if (formData.password.length < 10) {
+      toast({
+        title: "Password too short",
+        description: "Your password needs at least 10 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
@@ -109,12 +121,16 @@ const Auth = () => {
 
       if (error) throw error;
 
-      toast({
-        title: "Account Created!",
-        description: "Welcome to Palm Cacia! You can now start trading.",
-      });
-
-      navigate('/onboarding');
+      if (data.session) {
+        toast({
+          title: "Account Created!",
+          description: "Welcome to PalmCacia! Let's finish setting up your account.",
+        });
+        navigate('/onboarding');
+      } else {
+        // Email confirmation is required before the first sign-in.
+        setAwaitingConfirmation(true);
+      }
     } catch (error: any) {
       toast({
         title: "Sign Up Failed",
@@ -141,14 +157,27 @@ const Auth = () => {
           <div className="w-12 h-12 bg-primary rounded-md flex items-center justify-center mx-auto">
             <PalmcaciaLogo className="w-8 h-8 text-primary-foreground" />
           </div>
-          <CardTitle className="text-xl font-semibold">Palm Cacia</CardTitle>
+          <CardTitle className="text-xl font-semibold">PalmCacia</CardTitle>
           <CardDescription>
             Trade crypto, US stocks and LuSE shares — in USD and kwacha
           </CardDescription>
         </CardHeader>
         
         <CardContent>
-          <Tabs defaultValue="signin" className="space-y-6">
+          {awaitingConfirmation ? (
+            <div className="space-y-4 text-center py-4">
+              <h3 className="text-base font-semibold">Confirm your email to continue</h3>
+              <p className="text-sm text-muted-foreground">
+                We sent a confirmation link to <strong>{formData.email}</strong>.
+                Open it, then come back and sign in — we'll walk you through
+                setting up your account from there.
+              </p>
+              <Button className="w-full font-semibold" onClick={() => setAwaitingConfirmation(false)}>
+                Back to Sign In
+              </Button>
+            </div>
+          ) : (
+          <Tabs defaultValue={initialTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -289,8 +318,13 @@ const Auth = () => {
                 </div>
               </div>
               
-              <Button 
-                onClick={handleSignUp} 
+              <p className="text-xs text-muted-foreground">
+                Use at least 10 characters. A longer mix of letters, numbers and
+                symbols is stronger.
+              </p>
+
+              <Button
+                onClick={handleSignUp}
                 disabled={loading}
                 className="w-full font-semibold"
               >
@@ -299,6 +333,7 @@ const Auth = () => {
               </Button>
             </TabsContent>
           </Tabs>
+          )}
           
           <div className="mt-6 text-center">
             <Button variant="ghost" onClick={() => navigate('/')}>

@@ -77,11 +77,14 @@ const Onboarding = () => {
       return;
     }
     if (accountDetails) {
+      // Fall back to the sign-up metadata for accounts created before the
+      // sign-up details were saved into account_details.
+      const meta = (user.user_metadata || {}) as Record<string, string | null>;
       setData(prev => ({
         ...prev,
-        first_name: accountDetails.first_name || '',
-        last_name: accountDetails.last_name || '',
-        phone_number: accountDetails.phone_number || '',
+        first_name: accountDetails.first_name || meta.first_name || '',
+        last_name: accountDetails.last_name || meta.last_name || '',
+        phone_number: accountDetails.phone_number || meta.phone_number || '',
         date_of_birth: accountDetails.date_of_birth || '',
         tax_id: accountDetails.tax_id || '',
       }));
@@ -124,28 +127,30 @@ const Onboarding = () => {
     if (!user) return;
     setSaving(true);
     try {
-      const { error: accountError } = await supabase
-        .from('account_details')
-        .update({
-          first_name: data.first_name,
-          last_name: data.last_name,
-          phone_number: data.phone_number,
-          date_of_birth: data.date_of_birth,
-          tax_id: data.tax_id || null,
-          country: data.country || null,
-          address: data.address || null,
-          onboarding_completed: true,
-          account_status: 'active' as any,
-        })
-        .eq('id', user.id);
+      // Activation happens server-side in the complete_onboarding RPC:
+      // a direct table update that flips account_status is (correctly)
+      // rejected by the privilege-escalation guard for pending accounts.
+      const { error: rpcError } = await supabase.rpc('complete_onboarding', {
+        p_first_name: data.first_name,
+        p_last_name: data.last_name,
+        p_phone_number: data.phone_number,
+        p_date_of_birth: data.date_of_birth || null,
+        p_tax_id: data.tax_id || '',
+        p_country: data.country || '',
+        p_address: data.address || '',
+      });
 
-      if (accountError) throw accountError;
+      if (rpcError) throw rpcError;
 
-      toast({ title: "Welcome to Palm Cacia!", description: "Your account is now active." });
+      toast({ title: "Welcome to PalmCacia!", description: "Your account is now active." });
       navigate('/');
     } catch (error) {
       console.error('Error completing onboarding:', error);
-      toast({ title: "Error", description: "Failed to complete onboarding.", variant: "destructive" });
+      toast({
+        title: "We couldn't finish setting up your account",
+        description: "Your details are safe — please tap Start Trading to try again. If it keeps failing, contact support from the Help page.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -160,6 +165,28 @@ const Onboarding = () => {
     { icon: Shield, label: 'Terms' },
     { icon: CheckCircle, label: 'Complete' },
   ];
+
+  // A step the user simply passed (optional Identity / Brokerage steps)
+  // must not render as "complete" — only steps actually done count.
+  const stepWasCompleted = (stepNum: number): boolean => {
+    switch (stepNum) {
+      case 4: return kycStatus === 'pending' || kycStatus === 'verified';
+      case 5: return alpacaLinked;
+      default: return canProceedFromStep(stepNum);
+    }
+  };
+
+  const kycLabel = (s: typeof kycStatus): string =>
+    ({ not_started: 'Not started', pending: 'In review', verified: 'Verified', rejected: 'Rejected' }[s]);
+
+  const countryLabel = (code: string): string =>
+    ({ ZM: 'Zambia', ZW: 'Zimbabwe', KE: 'Kenya', NG: 'Nigeria', ZA: 'South Africa', TZ: 'Tanzania', UG: 'Uganda', GH: 'Ghana', OTHER: 'Other' } as Record<string, string>)[code] || code;
+
+  const experienceLabel = (v: string): string =>
+    ({ none: 'No experience', beginner: 'Beginner (0–1 years)', intermediate: 'Intermediate (2–5 years)', advanced: 'Advanced (5+ years)', professional: 'Professional / Licensed' } as Record<string, string>)[v] || v;
+
+  const riskLabel = (v: string): string =>
+    ({ conservative: 'Conservative', moderate: 'Moderate', aggressive: 'Aggressive' } as Record<string, string>)[v] || v;
 
   const renderStep = () => {
     switch (currentStep) {
@@ -323,7 +350,7 @@ const Onboarding = () => {
                 <Fingerprint className="h-5 w-5 text-primary" /> Identity Verification
               </CardTitle>
               <CardDescription>
-                Verify your identity to unlock full trading access. Required by Zambian Securities Act 2016.
+                Verify your identity to unlock full trading access. We are required to verify the identity of every trader.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -338,7 +365,7 @@ const Onboarding = () => {
                     {kycStatus === 'pending' && <Upload className="h-3 w-3 mr-1" />}
                     {kycStatus === 'rejected' && <AlertTriangle className="h-3 w-3 mr-1" />}
                     {kycStatus === 'not_started' && <FileCheck className="h-3 w-3 mr-1" />}
-                    {kycStatus.replace('_', ' ').toUpperCase()}
+                    {kycLabel(kycStatus)}
                   </Badge>
                 </div>
                 
@@ -460,7 +487,7 @@ const Onboarding = () => {
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5 shrink-0" />
                   <p className="text-xs text-yellow-800 dark:text-yellow-200">
-                    Trading financial instruments carries a high degree of risk. You should only invest money that you can afford to lose. Palm Cacia is regulated under the Zambian Securities Act 2016.
+                    Trading financial instruments carries a high degree of risk. You should only invest money that you can afford to lose.
                   </p>
                 </div>
               </div>
@@ -483,10 +510,10 @@ const Onboarding = () => {
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div><span className="text-muted-foreground">Name:</span> <strong>{data.first_name} {data.last_name}</strong></div>
                   <div><span className="text-muted-foreground">Phone:</span> <strong>{data.phone_number}</strong></div>
-                  <div><span className="text-muted-foreground">Experience:</span> <strong>{data.investment_experience}</strong></div>
-                  <div><span className="text-muted-foreground">Risk:</span> <strong>{data.risk_tolerance}</strong></div>
-                  <div><span className="text-muted-foreground">KYC:</span> <Badge variant={kycStatus === 'verified' ? 'default' : 'secondary'}>{kycStatus}</Badge></div>
-                  <div><span className="text-muted-foreground">Country:</span> <strong>{data.country}</strong></div>
+                  <div><span className="text-muted-foreground">Experience:</span> <strong>{experienceLabel(data.investment_experience)}</strong></div>
+                  <div><span className="text-muted-foreground">Risk:</span> <strong>{riskLabel(data.risk_tolerance)}</strong></div>
+                  <div><span className="text-muted-foreground">Identity verification:</span> <Badge variant={kycStatus === 'verified' ? 'default' : 'secondary'}>{kycLabel(kycStatus)}</Badge></div>
+                  <div><span className="text-muted-foreground">Country:</span> <strong>{countryLabel(data.country)}</strong></div>
                   <div><span className="text-muted-foreground">US Brokerage:</span> {alpacaLinked
                     ? <Badge variant="default">Alpaca linked{alpacaStatus ? ` — ${alpacaStatus}` : ''}</Badge>
                     : <Badge variant="secondary">Not linked yet</Badge>}</div>
@@ -528,7 +555,7 @@ const Onboarding = () => {
   return (
     <div className="container max-w-2xl py-8 space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold">Welcome to Palm Cacia</h1>
+        <h1 className="text-3xl font-bold">Welcome to PalmCacia</h1>
         <p className="text-muted-foreground">Set up your trading account in a few steps</p>
       </div>
 
@@ -538,12 +565,14 @@ const Onboarding = () => {
           const Icon = step.icon;
           const stepNum = i + 1;
           const isActive = stepNum === currentStep;
-          const isComplete = stepNum < currentStep;
+          const isComplete = stepNum < currentStep && stepWasCompleted(stepNum);
+          const isSkipped = stepNum < currentStep && !stepWasCompleted(stepNum);
           return (
             <div key={i} className="flex flex-col items-center gap-1">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-colors ${
                 isComplete ? 'bg-primary text-primary-foreground' :
                 isActive ? 'bg-primary/20 text-primary border-2 border-primary' :
+                isSkipped ? 'bg-muted/50 text-muted-foreground/60 border border-dashed border-muted-foreground/40' :
                 'bg-muted text-muted-foreground'
               }`}>
                 {isComplete ? <CheckCircle className="h-4 w-4" /> : <Icon className="h-4 w-4" />}

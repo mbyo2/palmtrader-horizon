@@ -1,4 +1,3 @@
-import { MockMarketDataService } from '../MockMarketDataService';
 import { supabase } from "@/integrations/supabase/client";
 
 export interface MarketData {
@@ -120,10 +119,9 @@ export class MarketDataService {
       };
     }
 
-    // 4) Demo (clearly flagged)
-    if (fh) return fh; // finnhub demo
-    const mock = MockMarketDataService.getPrice(symbol);
-    return { ...mock, type: 'demo', isDemo: true, source: 'demo' };
+    // 4) No real source answered. NEVER fabricate a price (no mock/demo
+    // fallback) — surface an honest unavailable error to the caller.
+    throw new Error(`PRICE_UNAVAILABLE:${symbol}`);
   }
 
   static async fetchHistoricalData(symbol: string, days: number): Promise<MarketData[]> {
@@ -190,7 +188,8 @@ export class MarketDataService {
       }));
     }
 
-    return MockMarketDataService.getHistoricalData(symbol, days);
+    // No real history available — honest empty result, never mock bars.
+    return [];
   }
 
   static async fetchMultipleLatestPrices(symbols: string[]): Promise<Array<{ symbol: string; price: number; change?: number; volume?: number; isDemo?: boolean; source?: string }>> {
