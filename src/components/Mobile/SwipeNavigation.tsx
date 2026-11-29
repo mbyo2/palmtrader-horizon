@@ -1,5 +1,5 @@
 import { useSwipeable } from "react-swipeable";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useHaptic } from "@/hooks/useHaptic";
 

@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useRef, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 
 interface AccessibilityContextType {
   focusMainContent: () => void;

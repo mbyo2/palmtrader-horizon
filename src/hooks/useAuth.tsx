@@ -1,7 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { toast } from '@/hooks/use-toast';
 import { UserInitService } from '@/services/UserInitService';
 import { buildDemoUser, setDemoSessionState, DEMO_USER_ID } from '@/services/demo/DemoBackend';

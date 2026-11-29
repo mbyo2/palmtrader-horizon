@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getChangePct, getPrice } from "@/services/demo/demoMarket";
 import { usePriceTick } from "@/hooks/usePriceTick";
 import { fmtChange, fmtPrice } from "./format";

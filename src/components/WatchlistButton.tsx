@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { isDemoSync } from "@/services/demo/DemoBackend";
 import { DemoStockTrading } from "@/services/demo/demoStocks";
 

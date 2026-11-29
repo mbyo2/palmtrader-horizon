@@ -1,5 +1,5 @@
 
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { useToast } from "@/components/ui/use-toast";
 
 export const useAuthRedirect = () => {

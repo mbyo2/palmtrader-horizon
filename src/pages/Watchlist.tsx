@@ -5,7 +5,7 @@ import EnhancedStockCard from "@/components/StockList/EnhancedStockCard";
 import useWatchlistData from "@/components/StockList/useWatchlistData";
 import { Star, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 const Watchlist = () => {
   const { isLoading: authLoading } = useProtectedRoute();
