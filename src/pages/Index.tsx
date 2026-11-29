@@ -1,8 +1,8 @@
 import { Helmet } from "react-helmet-async";
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Skeleton } from "@/components/ui/skeleton";
 import TickerStrip from "@/components/home/TickerStrip";
 import { MarketTable, MoversPanel } from "@/components/home/MarketTable";
 import NewsList from "@/components/home/NewsList";
@@ -38,21 +38,19 @@ const NOTES: { title: string; body: string }[] = [
 ];
 
 export default function Index() {
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const isLoggedIn = !!user;
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data } = await supabase.auth.getSession();
-      setIsLoggedIn(!!data.session);
-    };
-    checkAuth();
-  }, []);
-
-  if (isLoggedIn === null) {
+  if (authLoading) {
+    // Honest skeleton that mirrors the home layout — no full-page spinner.
     return (
-      <div className="container flex min-h-[60vh] items-center justify-center py-6">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8" aria-label="Loading">
+        <Skeleton className="h-6 w-24" />
+        <Skeleton className="mt-6 h-4 w-44" />
+        <Skeleton className="mt-2 h-10 w-56" />
+        <Skeleton className="mt-4 h-[120px] w-full" />
+        <Skeleton className="mt-4 h-10 w-48" />
       </div>
     );
   }
@@ -151,13 +149,15 @@ export default function Index() {
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
           <h1 className="text-xl font-semibold text-foreground">Home</h1>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/watchlist">Watchlist</Link>
-            </Button>
-            <Button size="sm" asChild className="font-semibold">
-              <Link to="/portfolio">Portfolio</Link>
-            </Button>
+          {/* Quiet secondary links only — the one primary action lives in
+              the account dashboard below. */}
+          <div className="flex gap-4 text-sm">
+            <Link to="/watchlist" className="text-muted-foreground underline-offset-4 hover:underline">
+              Watchlist
+            </Link>
+            <Link to="/portfolio" className="text-muted-foreground underline-offset-4 hover:underline">
+              Portfolio
+            </Link>
           </div>
         </div>
 
