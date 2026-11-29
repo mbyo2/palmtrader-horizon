@@ -79,7 +79,7 @@ const MobileMoneyForm = () => {
 
       if (result.success) {
         toast.success(
-          `${formData.transactionType === 'deposit' ? 'Deposit' : 'Withdrawal'} of K${amount} initiated successfully`
+          `${formData.transactionType === 'deposit' ? 'Deposit' : 'Withdrawal'} of K${amount} recorded as pending — it completes once the account is verified.`
         );
         setFormData({
           provider: '',
@@ -110,6 +110,12 @@ const MobileMoneyForm = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <p className="mb-4 rounded-lg border p-3 text-sm text-muted-foreground">
+          A mobile money account you add here is saved as “Pending verification” —
+          nothing verifies it instantly. Your request is recorded as pending and
+          is only completed once the account is verified. The amount, the fee for
+          your network, and the minimum and maximum are shown below before you submit.
+        </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="transactionType">Transaction Type</Label>

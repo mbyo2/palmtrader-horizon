@@ -13,7 +13,9 @@ import { useWallet } from "@/hooks/useWallet";
 import { EnhancedBankingService } from "@/services/EnhancedBankingService";
 import { PaymentProcessingService } from "@/services/PaymentProcessingService";
 import { KYCService } from "@/services/KYCService";
-import { Upload, CreditCard, Building2, Shield, DollarSign, Clock, Loader2 } from "lucide-react";
+import { Upload, CreditCard, Building2, Shield, DollarSign, Clock, Loader2, FlaskConical } from "lucide-react";
+import BankAccountManagement from "./BankAccountManagement";
+import MobileMoneyManagement from "./MobileMoneyManagement";
 
 export default function EnhancedBankingInterface() {
   const { user } = useAuth();
@@ -29,7 +31,8 @@ export default function EnhancedBankingInterface() {
   // Transfer form state
   const [transferAmount, setTransferAmount] = useState("");
   const [transferDirection, setTransferDirection] = useState<"deposit" | "withdrawal">("deposit");
-  const [transferType, setTransferType] = useState<"ach" | "wire" | "instant">("ach");
+  const [transferStep, setTransferStep] = useState<"details" | "review">("details");
+  const [activeTab, setActiveTab] = useState("transfer");
 
   // Get actual balance from wallet
   const usdBalance = balances.find(b => b.currency === 'USD');
@@ -59,7 +62,7 @@ export default function EnhancedBankingInterface() {
       setKycStatus(kyc);
     } catch (error) {
       console.error("Error loading banking data:", error);
-      toast.error("Failed to load banking data");
+      toast.error("We couldn't load your banking details. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -81,15 +84,23 @@ export default function EnhancedBankingInterface() {
         setDocumentType("");
         await loadBankingData(); // Refresh KYC status
       } else {
-        toast.error(result.error || "Upload failed");
+        toast.error("Your document didn't upload. Check the file and try again.");
       }
     } catch (error) {
       console.error("Upload error:", error);
-      toast.error("Upload failed");
+      toast.error("Your document didn't upload. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  // This screen's transfer path (the wallet deposit/withdraw below) charges
+  // no fee — the $25 wire / 1.5% instant figures in EnhancedBankingService
+  // belong to a different bank-transfer path and are NOT charged here, so
+  // the review step must not present them as if they were.
+  const transferTiming = transferDirection === "deposit"
+    ? "Straight away, in test mode"
+    : "1–3 business days";
 
   const handleTransfer = async () => {
     if (!user || !transferAmount) {
@@ -99,12 +110,18 @@ export default function EnhancedBankingInterface() {
 
     const amount = parseFloat(transferAmount);
     if (isNaN(amount) || amount <= 0) {
-      toast.error("Please enter a valid amount");
+      toast.error("Please enter an amount greater than 0.");
       return;
     }
 
     if (transferDirection === "withdrawal" && amount > availableBalance) {
-      toast.error("Insufficient funds");
+      toast.error(`That is more than your available balance of $${availableBalance.toFixed(2)}. Lower the amount to continue.`);
+      return;
+    }
+
+    // First click only reviews — money moves on the explicit confirm click.
+    if (transferStep === "details") {
+      setTransferStep("review");
       return;
     }
 
@@ -113,26 +130,28 @@ export default function EnhancedBankingInterface() {
       if (transferDirection === "deposit") {
         const result = await deposit(amount);
         if (result.success) {
-          toast.success(`Successfully deposited $${amount.toFixed(2)}`);
+          toast.success(`Test deposit of $${amount.toFixed(2)} added to your balance.`);
           setTransferAmount("");
+          setTransferStep("details");
           await loadBankingData();
         } else {
-          toast.error(result.error || "Deposit failed");
+          toast.error("Your deposit didn't go through. No money has moved — check the details and try again.");
         }
       } else {
         const result = await withdraw(amount);
         if (result.success) {
-          toast.success(`Withdrawal request submitted for $${amount.toFixed(2)}`);
+          toast.success(`Withdrawal request submitted for $${amount.toFixed(2)} — expected in ${transferTiming.toLowerCase()}.`);
           setTransferAmount("");
+          setTransferStep("details");
           await loadBankingData();
         } else {
-          toast.error(result.error || "Withdrawal failed");
+          toast.error("Your withdrawal didn't go through. No money has moved — check the details and try again.");
         }
       }
       await refreshBalances();
     } catch (error) {
       console.error("Transfer error:", error);
-      toast.error("Transfer failed");
+      toast.error("Your transfer didn't go through. No money has moved — check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -152,14 +171,14 @@ export default function EnhancedBankingInterface() {
       });
 
       if (result.success) {
-        toast.success(`Transfer initiated successfully. Estimated completion: ${new Date(result.estimatedCompletion || '').toLocaleDateString()}`);
+        toast.success(`Transfer started. Estimated completion: ${new Date(result.estimatedCompletion || '').toLocaleDateString()}`);
         await loadBankingData();
       } else {
-        toast.error(result.error || "Transfer failed");
+        toast.error("Your transfer didn't go through. No money has moved — check the details and try again.");
       }
     } catch (error) {
       console.error("Transfer error:", error);
-      toast.error("Transfer failed");
+      toast.error("Your transfer didn't go through. No money has moved — check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -229,23 +248,41 @@ export default function EnhancedBankingInterface() {
         </Card>
       </div>
 
-      <Tabs defaultValue="transfer" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="transfer">Transfer Funds</TabsTrigger>
+          <TabsTrigger value="accounts">Bank & Mobile Money Accounts</TabsTrigger>
           <TabsTrigger value="kyc">Identity Verification</TabsTrigger>
           <TabsTrigger value="transactions">Transaction History</TabsTrigger>
           <TabsTrigger value="methods">Payment Methods</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="accounts">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BankAccountManagement />
+            <MobileMoneyManagement />
+          </div>
+        </TabsContent>
+
         <TabsContent value="transfer">
           <Card>
             <CardHeader>
-              <CardTitle>Enhanced Fund Transfer</CardTitle>
+              <CardTitle>Fund Transfer</CardTitle>
               <CardDescription>
-                Transfer funds with multiple options: ACH (free), Wire ($25), or Instant (1.5% fee)
+                Deposit or withdraw between your PalmCacia balance and your bank.
+                There is no fee for transfers on this screen.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <Alert>
+                <FlaskConical className="h-4 w-4" />
+                <AlertDescription>
+                  Deposits are in test mode through DPO, our card payment provider: no real
+                  money is taken, and the funds added are test funds for trying the platform.
+                  For a withdrawal to a bank account you own, use the Transfers page, where
+                  you choose the destination account.
+                </AlertDescription>
+              </Alert>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="amount">Amount</Label>
@@ -271,34 +308,48 @@ export default function EnhancedBankingInterface() {
                 </div>
               </div>
 
-              <div>
-                <Label htmlFor="transferType">Transfer Type</Label>
-                <Select value={transferType} onValueChange={(value: "ach" | "wire" | "instant") => setTransferType(value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select transfer type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ach">ACH Transfer (Free, 3 days)</SelectItem>
-                    <SelectItem value="wire">Wire Transfer ($25, 1 day)</SelectItem>
-                    <SelectItem value="instant">Instant Transfer (1.5%, 15 min)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
               <Alert>
                 <Clock className="h-4 w-4" />
                 <AlertDescription>
-                  Transfer limits vary based on your verification level. 
-                  {kycStatus?.verification_level === "premium" 
-                    ? " Premium: $25,000 daily, $100,000 monthly"
-                    : " Current limits apply based on verification level"
+                  Transfer limits vary based on your verification level.
+                  {kycStatus?.verification_level === "premium"
+                    ? " Premium: $25,000 daily, $100,000 monthly."
+                    : kycStatus?.verification_level === "enhanced"
+                      ? " Enhanced: $5,000 daily, $25,000 monthly."
+                      : kycStatus?.verification_level === "basic"
+                        ? " Basic: $1,000 daily, $5,000 monthly."
+                        : " Before verification: $500 daily, $2,000 monthly."
                   }
                 </AlertDescription>
               </Alert>
 
+              {transferStep === "review" && (
+                <div className="space-y-3">
+                  <p className="font-medium">Check the details before you confirm — nothing moves until you do.</p>
+                  <dl className="divide-y rounded-lg border">
+                    {[
+                      ["Type", transferDirection === "deposit" ? "Test deposit (DPO test mode)" : "Withdrawal request"],
+                      ["Amount", `$${(parseFloat(transferAmount) || 0).toFixed(2)}`],
+                      ["Fee", "No fee"],
+                      ["Expected timing", transferTiming],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
+                        <dt className="text-sm text-muted-foreground">{label}</dt>
+                        <dd className="text-sm font-medium text-right">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Button variant="outline" className="w-full" disabled={loading} onClick={() => setTransferStep("details")}>
+                    Back
+                  </Button>
+                </div>
+              )}
+
               <Button className="w-full" disabled={loading || !transferAmount} onClick={handleTransfer}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {loading ? "Processing..." : `${transferDirection === "deposit" ? "Deposit" : "Withdraw"} Funds`}
+                {loading ? "Processing..." : transferStep === "review"
+                  ? `Confirm ${transferDirection === "deposit" ? "test deposit" : "withdrawal"}`
+                  : `Review ${transferDirection === "deposit" ? "deposit" : "withdrawal"}`}
               </Button>
             </CardContent>
           </Card>
@@ -462,8 +513,14 @@ export default function EnhancedBankingInterface() {
                 ))}
                 
                 {paymentMethods.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No payment methods found
+                  <div className="text-center py-8 space-y-3">
+                    <p className="text-muted-foreground">
+                      No payment methods yet. Add a bank or mobile money account and it
+                      will be available for deposits and withdrawals.
+                    </p>
+                    <Button onClick={() => setActiveTab("accounts")}>
+                      Add a bank or mobile money account
+                    </Button>
                   </div>
                 )}
               </div>

@@ -12,6 +12,7 @@ type BankAccount = {
   account_number: string;
   account_name: string;
   is_primary: boolean;
+  is_verified: boolean | null;
 };
 
 type TransferHistory = {
@@ -30,6 +31,7 @@ export default function BankingDashboard() {
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [transferHistory, setTransferHistory] = useState<TransferHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     const fetchBankingData = async () => {
@@ -39,7 +41,7 @@ export default function BankingDashboard() {
         // Fetch bank accounts
         const { data: accountsData, error: accountsError } = await supabase
           .from("bank_accounts")
-          .select("id, bank_name, account_number, account_name, is_primary");
+          .select("id, bank_name, account_number, account_name, is_primary, is_verified");
         
         if (accountsError) throw accountsError;
         
@@ -79,7 +81,7 @@ export default function BankingDashboard() {
     };
     
     fetchBankingData();
-  }, []);
+  }, [refreshTick]);
 
   return (
     <div className="space-y-6">
@@ -89,7 +91,7 @@ export default function BankingDashboard() {
       </p>
       
       <div className="grid gap-6 md:grid-cols-2">
-        <BankAccountForm />
+        <BankAccountForm onAdded={() => setRefreshTick(t => t + 1)} />
         <FundTransferForm />
       </div>
       
@@ -116,7 +118,8 @@ export default function BankingDashboard() {
                   <CardHeader>
                     <CardTitle>{account.bank_name}</CardTitle>
                     <CardDescription>
-                      {account.is_primary && "Primary Account"}
+                      {account.is_primary ? "Primary Account · " : ""}
+                      {account.is_verified ? "Verified" : "Pending verification"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
