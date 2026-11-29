@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import ProChart from "@/components/Trading/ProChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { AlpacaPaperService } from "@/services/AlpacaPaperService";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import CryptoTrading from "@/components/Trading/CryptoTrading";
 import { useCryptoData } from "@/hooks/useCryptoData";
@@ -166,11 +167,22 @@ const CryptoPortfolio = () => {
       }
 
       if (!user) return [];
-      const { data, error } = await supabase
-        .from("portfolio").select("*").eq("user_id", user.id)
-        .in("symbol", popularCryptos.map(c => c.ticker));
-      if (error) throw error;
-      return data || [];
+      // Signed-in holdings live on the Alpaca sandbox — read positions back
+      // from Alpaca (the same source the trade panel and Portfolio use),
+      // not the local portfolio table, which Alpaca trades never write to.
+      const res = await AlpacaPaperService.getPositions();
+      const tickers = popularCryptos.map(c => c.ticker);
+      return (res.positions ?? [])
+        .filter((p: any) => {
+          const sym = String(p.symbol ?? '');
+          return sym.endsWith('USD') && tickers.includes(sym.slice(0, -3));
+        })
+        .map((p: any) => ({
+          id: `alpaca-${p.symbol}`,
+          symbol: String(p.symbol).slice(0, -3),
+          shares: Number(p.qty ?? 0),
+          average_price: Number(p.avg_entry_price ?? 0),
+        }));
     },
     retry: 3,
   });
