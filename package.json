@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@axe-core/react": "^4.10.1",
-    "@capacitor/android": "^7.0.1",
+    "@capacitor/android": "^7.6.9",
     "@capacitor/cli": "^8.3.0",
     "@capacitor/core": "^7.0.1",
     "@capacitor/ios": "^7.0.1",
