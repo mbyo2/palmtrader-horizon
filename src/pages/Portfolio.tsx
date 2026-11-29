@@ -27,6 +27,7 @@ import DemoModeBanner from "@/components/Trading/DemoModeBanner";
 import LiveModeNotice from "@/components/Trading/LiveModeNotice";
 import { useAuth } from "@/hooks/useAuth";
 import { isDemoSync, DEMO_USER_ID } from "@/services/demo/DemoBackend";
+import PrimaryAccountSummary from "@/components/Dashboard/PrimaryAccountSummary";
 
 const PortfolioContent = () => {
   const { user } = useAuth();
@@ -79,6 +80,10 @@ const PortfolioContent = () => {
           </Dialog>
         </div>
       </div>
+
+      {/* Account summary — same primary trading_accounts row, same totals
+          as Home (usePrimaryAccount), so the two screens always agree. */}
+      <PrimaryAccountSummary showTradeLink />
 
       {/* Account Mode Switcher */}
       <TradingModeSwitch />
@@ -200,7 +205,15 @@ const Portfolio = () => {
   const { isLoading } = useProtectedRoute();
 
   if (isLoading) {
-    return <div className="container py-6">Loading...</div>;
+    return (
+      <div className="container py-6" aria-label="Loading portfolio">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-56 rounded bg-muted" />
+          <div className="h-28 rounded bg-muted" />
+          <div className="h-40 rounded bg-muted" />
+        </div>
+      </div>
+    );
   }
 
   return <PortfolioContent />;
