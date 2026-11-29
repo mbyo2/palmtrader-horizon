@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle, Clock, AlertTriangle, FileText } from "lucide-react";
 import { KYCStatus } from "@/services/KYCVerificationService";
+import { Link } from "react-router";
 
 interface KYCStatusCardProps {
   kycStatus: KYCStatus | null;
@@ -147,8 +148,8 @@ const KYCStatusCard = ({ kycStatus }: KYCStatusCardProps) => {
         </div>
 
         {kycStatus.level === 'none' && (
-          <Button className="w-full" variant="outline">
-            Start Verification Process
+          <Button className="w-full" variant="outline" asChild>
+            <Link to="/kyc">Start verification</Link>
           </Button>
         )}
       </CardContent>

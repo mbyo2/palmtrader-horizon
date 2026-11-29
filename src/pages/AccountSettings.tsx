@@ -5,6 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { User, Shield, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
+import { kycLabel, kycBadgeClass, kycCta, normalizeKycStatus } from "@/lib/kycStatus";
 
 const AccountSettings = () => {
   const { isLoading } = useProtectedRoute();
@@ -28,6 +31,10 @@ const AccountSettings = () => {
         return <Clock className="h-4 w-4 text-gray-500" />;
     }
   };
+
+  // KYC: single source of truth is account_details.kyc_status (via useAuth).
+  const kycStatus = normalizeKycStatus(accountDetails?.kyc_status);
+  const kycAction = kycCta(kycStatus);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -112,12 +119,17 @@ const AccountSettings = () => {
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">KYC Verification</span>
               <div className="flex items-center space-x-2">
-                {getStatusIcon(accountDetails?.kyc_status || 'not_started')}
-                <Badge className={getStatusColor(accountDetails?.kyc_status || 'not_started')}>
-                  {accountDetails?.kyc_status?.replace('_', ' ').toUpperCase()}
+                {getStatusIcon(kycStatus)}
+                <Badge className={kycBadgeClass(kycStatus)}>
+                  {kycLabel(kycStatus)}
                 </Badge>
               </div>
             </div>
+            {kycAction && (
+              <Button asChild className="w-full">
+                <Link to={kycAction.href}>{kycAction.label}</Link>
+              </Button>
+            )}
             
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Email Verified</span>

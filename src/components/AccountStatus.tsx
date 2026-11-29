@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "./ui/use-toast";
 import { Crown, ShieldAlert, ShieldCheck, Clock } from "lucide-react";
+import { kycLabel, kycCta } from "@/lib/kycStatus";
 
 interface AccountDetails {
   role: 'basic' | 'premium' | 'admin';
@@ -107,15 +108,27 @@ const AccountStatus = () => {
           </div>
         </div>
         
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-medium">Identity Verification (KYC)</span>
+          <span className="flex items-center gap-2">
+            {kycLabel(accountDetails.kyc_status)}
+            {kycCta(accountDetails.kyc_status) && (
+              <Button variant="outline" size="sm" onClick={() => window.location.href = kycCta(accountDetails.kyc_status)!.href}>
+                {kycCta(accountDetails.kyc_status)!.label}
+              </Button>
+            )}
+          </span>
+        </div>
+
         {accountDetails.account_status === 'pending' && (
           <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
             <p className="text-sm text-yellow-800 dark:text-yellow-200">
               Your account is pending verification. Some features may be limited until your account is verified.
             </p>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="mt-2"
-              onClick={() => window.location.href = '/verify'}
+              onClick={() => window.location.href = '/kyc'}
             >
               Complete Verification
             </Button>

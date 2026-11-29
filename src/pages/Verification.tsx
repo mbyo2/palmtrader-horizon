@@ -63,8 +63,10 @@ const Verification = () => {
     return <div className="container py-6">Loading...</div>;
   }
 
-  const identityStatus = application?.status ?? (accountDetails?.kyc_status === 'approved' ? 'approved' : undefined);
-  const kycProgress = identityStatus === 'approved' ? 100 : identityStatus === 'pending' ? 75 : 25;
+  // Single source of truth: account_details.kyc_status (via useAuth).
+  // The latest application only supplies details (e.g. rejection reason).
+  const identityStatus = accountDetails?.kyc_status ?? application?.status ?? 'not_started';
+  const kycProgress = identityStatus === 'approved' ? 100 : identityStatus === 'pending' ? 75 : identityStatus === 'rejected' ? 25 : 0;
 
   return (
     <div className="container py-6 space-y-6">
@@ -194,13 +196,10 @@ const Verification = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {identityStatus === 'rejected' && application?.rejection_reason && (
+              {identityStatus === 'rejected' && (
                 <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                  <span>
-                    Your last application was not approved: “{application.rejection_reason}”.
-                    Fix that and submit again below.
-                  </span>
+                  <span>Your last application was not approved{application?.rejection_reason ? `: “${application.rejection_reason}”` : ""}. Fix that and submit again below.</span>
                 </div>
               )}
               <KYCVerificationFlow onSubmitted={setApplication} />
