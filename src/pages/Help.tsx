@@ -44,13 +44,13 @@ const Help = () => {
             <CardHeader>
               <CardTitle>Frequently Asked Questions</CardTitle>
               <CardDescription>
-                Find answers to common questions about Palm Cacia
+                Find answers to common questions about PalmCacia
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Accordion type="single" collapsible className="w-full">
                 <AccordionItem value="item-1">
-                  <AccordionTrigger>How do I start trading on Palm Cacia?</AccordionTrigger>
+                  <AccordionTrigger>How do I start trading on PalmCacia?</AccordionTrigger>
                   <AccordionContent>
                     To start trading, you need to create an account, complete KYC verification, 
                     deposit funds, and then you can start buying and selling stocks through our platform.
@@ -59,8 +59,9 @@ const Help = () => {
                 <AccordionItem value="item-2">
                   <AccordionTrigger>What are the trading fees?</AccordionTrigger>
                   <AccordionContent>
-                    Palm Cacia offers zero commission trading for most stocks and ETFs. 
-                    Some premium features may have associated fees.
+                    The order ticket shows any charge before you confirm a trade —
+                    nothing is added afterwards. Check the review screen on each
+                    order for the exact cost of that trade.
                   </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="item-3">
@@ -71,16 +72,19 @@ const Help = () => {
                   </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="item-4">
-                  <AccordionTrigger>Is my money safe with Palm Cacia?</AccordionTrigger>
+                  <AccordionTrigger>Is my money safe with PalmCacia?</AccordionTrigger>
                   <AccordionContent>
-                    Yes, your funds are protected by bank-level security measures, encryption, 
-                    and regulatory compliance. We follow strict financial regulations in Zambia.
+                    PalmCacia protects accounts with encryption, two-factor
+                    authentication and identity verification for every trader.
+                    US stocks and exchange crypto are held with our brokerage
+                    partner, Alpaca. Trading always carries risk — only invest
+                    money you can afford to lose.
                   </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="item-5">
                   <AccordionTrigger>Can I trade international stocks?</AccordionTrigger>
                   <AccordionContent>
-                    Yes, Palm Cacia provides access to both local Zambian stocks and international markets, 
+                    Yes, PalmCacia provides access to both local Zambian stocks and international markets, 
                     including US stocks, crypto, and other global markets.
                   </AccordionContent>
                 </AccordionItem>

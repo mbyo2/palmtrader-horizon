@@ -98,7 +98,7 @@ const PWASettings = () => {
         setInstallPrompt(null);
         toast({
           title: "App Installed!",
-          description: "Palm Cacia has been installed on your device.",
+          description: "PalmCacia has been installed on your device.",
         });
       }
     } catch (error) {
@@ -126,7 +126,7 @@ const PWASettings = () => {
       if (permission === 'granted') {
         toast({
           title: "Notifications Enabled",
-          description: "You'll now receive important updates from Palm Cacia.",
+          description: "You'll now receive important updates from PalmCacia.",
         });
       } else {
         toast({
@@ -175,7 +175,7 @@ const PWASettings = () => {
             App Installation
           </CardTitle>
           <CardDescription>
-            Install Palm Cacia on your device for the best experience
+            Install PalmCacia on your device for the best experience
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -186,7 +186,7 @@ const PWASettings = () => {
                 <div>
                   <p className="font-medium text-green-900 dark:text-green-100">App Installed</p>
                   <p className="text-sm text-green-700 dark:text-green-300">
-                    Palm Cacia is installed on your device
+                    PalmCacia is installed on your device
                   </p>
                 </div>
               </div>
@@ -197,7 +197,7 @@ const PWASettings = () => {
           ) : installPrompt ? (
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div>
-                <p className="font-medium">Install Palm Cacia</p>
+                <p className="font-medium">Install PalmCacia</p>
                 <p className="text-sm text-muted-foreground">
                   Add to your home screen for quick access and offline support
                 </p>
@@ -211,7 +211,7 @@ const PWASettings = () => {
             <div className="p-4 border rounded-lg">
               <p className="font-medium">Installation Available</p>
               <p className="text-sm text-muted-foreground">
-                Use your browser's menu to install Palm Cacia on your device
+                Use your browser's menu to install PalmCacia on your device
               </p>
             </div>
           )}

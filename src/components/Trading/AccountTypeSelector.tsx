@@ -90,7 +90,7 @@ export default function AccountTypeSelector({ onAccountCreated }: AccountTypeSel
       <div>
         <h2 className="text-2xl font-bold">Choose Account Type</h2>
         <p className="text-muted-foreground">
-          Select the trading account that best fits your needs. Compliant with Zambia SEC regulations.
+          Select the trading account that best fits your needs.
         </p>
       </div>
 

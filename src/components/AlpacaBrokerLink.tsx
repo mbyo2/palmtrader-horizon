@@ -292,7 +292,7 @@ const AlpacaBrokerLink = ({ prefill, onStatusChange }: AlpacaBrokerLinkProps) =>
           <CardTitle className="flex items-center gap-2">
             <Landmark className="h-5 w-5 text-primary" /> US Brokerage — Alpaca
           </CardTitle>
-          <CardDescription>Your Alpaca brokerage account is linked to Palm Cacia.</CardDescription>
+          <CardDescription>Your Alpaca brokerage account is linked to PalmCacia.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="bg-muted p-4 rounded-lg space-y-3">
@@ -343,7 +343,7 @@ const AlpacaBrokerLink = ({ prefill, onStatusChange }: AlpacaBrokerLinkProps) =>
           <Landmark className="h-5 w-5 text-primary" /> Link your US brokerage account
         </CardTitle>
         <CardDescription>
-          US stocks and exchange crypto on Palm Cacia trade through Alpaca. Your name, date of birth,
+          US stocks and exchange crypto on PalmCacia trade through Alpaca. Your name, date of birth,
           phone and address from the earlier steps are already filled in — we only ask for what Alpaca
           still needs. You can skip this step and link later from the KYC page.
         </CardDescription>
@@ -472,7 +472,7 @@ const AlpacaBrokerLink = ({ prefill, onStatusChange }: AlpacaBrokerLinkProps) =>
             <p className="text-sm font-medium">Alpaca brokerage agreements *</p>
             <p className="text-xs text-muted-foreground">
               I agree to Alpaca's Account Agreement, Customer Agreement and Crypto Agreement, and I
-              authorise Palm Cacia to open a brokerage account with Alpaca in my name.
+              authorise PalmCacia to open a brokerage account with Alpaca in my name.
             </p>
           </div>
         </label>

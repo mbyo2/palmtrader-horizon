@@ -41,9 +41,9 @@ const TwoFactorSetup = ({ userId, onComplete }: TwoFactorSetupProps) => {
       setSecret(result);
       
       // Generate QR code URL
-      const appName = 'Palm Cacia';
+      const appName = 'PalmCacia';
       const accountName = `user_${userId}`;
-      const issuer = 'Palm Cacia Trading';
+      const issuer = 'PalmCacia Trading';
       
       const otpAuthUrl = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(accountName)}?secret=${result}&issuer=${encodeURIComponent(issuer)}`;
       setQrCodeUrl(otpAuthUrl);

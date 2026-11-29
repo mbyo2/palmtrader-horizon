@@ -308,8 +308,8 @@ const ComplianceSystem = () => {
             <div>
               <h4 className="font-semibold mb-2">Securities Regulation</h4>
               <p className="text-sm text-muted-foreground">
-                Compliant with Securities and Exchange Commission regulations.
-                Licensed under Category A Investment Advisor license.
+                PalmCacia verifies the identity of every trader and keeps
+                records in line with applicable securities regulations.
               </p>
             </div>
             <div>
