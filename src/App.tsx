@@ -3,6 +3,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster"
+import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { AuthProvider } from '@/hooks/useAuth';
 import { ThemeProvider } from "next-themes";
 import Navbar from '@/components/Navbar';
@@ -110,6 +111,11 @@ function AppContent() {
       <Footer />
       <MobileTabBar />
       <Toaster />
+      {/* Sonner toaster: most of the app (incl. all trading surfaces) reports
+          through `toast` from "sonner". It was never mounted, so every one of
+          those success/error messages rendered nowhere — the root cause of
+          trades appearing to "silently do nothing". */}
+      <SonnerToaster />
       <OrderProcessorInitializer />
     </div>
   );
