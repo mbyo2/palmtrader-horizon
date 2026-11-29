@@ -12,6 +12,9 @@ import { Settings as SettingsIcon, User, Bell, Shield, CreditCard, Key, Loader2 
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import AdvancedSecuritySettings from "@/components/Security/AdvancedSecuritySettings";
+import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router";
+import { kycLabel, kycBadgeClass, kycCta } from "@/lib/kycStatus";
 
 const PasswordChangeForm = () => {
   const [newPassword, setNewPassword] = useState('');
@@ -307,6 +310,26 @@ const Settings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <Label>Identity Verification (KYC)</Label>
+                  <div className="text-sm text-muted-foreground">
+                    Verify with your NRC or passport and a live selfie. Reviewed by a member of our team.
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge className={kycBadgeClass(accountDetails?.kyc_status)}>
+                    {kycLabel(accountDetails?.kyc_status)}
+                  </Badge>
+                  {kycCta(accountDetails?.kyc_status) && (
+                    <Button size="sm" asChild>
+                      <Link to={kycCta(accountDetails?.kyc_status)!.href}>
+                        {kycCta(accountDetails?.kyc_status)!.label}
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </div>
               <div className="space-y-4">
                 <PasswordChangeForm />
                 <div className="flex items-center justify-between">
@@ -343,7 +366,7 @@ const Settings = () => {
               <div className="text-center py-12">
                 <h3 className="text-lg font-semibold mb-2">Free Account</h3>
                 <p className="text-muted-foreground mb-4">
-                  You're currently on our free plan with zero trading fees
+                  You're currently on our free plan
                 </p>
                 <Button variant="outline" onClick={() => toast.info('Premium plans coming soon! Stay tuned.')}>Upgrade to Premium</Button>
               </div>

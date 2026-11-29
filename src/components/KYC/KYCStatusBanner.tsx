@@ -29,7 +29,9 @@ const KYCStatusBanner = ({ reason }: KYCStatusBannerProps) => {
 
   if (!user || !loaded) return null;
 
-  const status = application?.status ?? (accountDetails?.kyc_status === "approved" ? "approved" : null);
+  // Single source of truth: account_details.kyc_status (via useAuth);
+  // the latest application only supplies details such as the rejection reason.
+  const status = accountDetails?.kyc_status ?? application?.status ?? "not_started";
   if (status === "approved") return null;
 
   const content =

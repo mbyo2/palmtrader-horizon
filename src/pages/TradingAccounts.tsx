@@ -10,12 +10,16 @@ import { TradingAccount } from "@/services/TradingAccountService";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Shield } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { kycLabel, kycCta } from "@/lib/kycStatus";
 
 export default function TradingAccounts() {
   const [activeTab, setActiveTab] = useState("accounts");
   const [selectedAccount, setSelectedAccount] = useState<TradingAccount | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { accountDetails } = useAuth();
 
   const handleAccountCreated = () => {
     setRefreshKey(prev => prev + 1);
@@ -29,7 +33,7 @@ export default function TradingAccounts() {
   return (
     <>
       <Helmet>
-        <title>Trading Accounts | Zambia Stock Trading</title>
+        <title>PalmCacia — Trading Accounts</title>
         <meta name="description" content="Manage your trading accounts - Demo, Standard, Raw ECN, Pro ECN, and Islamic accounts available" />
       </Helmet>
 
@@ -142,22 +146,14 @@ export default function TradingAccounts() {
                             <span className="font-medium">{selectedAccount.stop_out_level}%</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">SEC Zambia Compliant</span>
-                            <span className="font-medium">
-                              {selectedAccount.sec_zambia_compliant ? (
-                                <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                                  <Shield className="h-3 w-3 mr-1" />
-                                  Compliant
-                                </Badge>
-                              ) : (
-                                <Badge variant="destructive">Non-Compliant</Badge>
+                            <span className="text-muted-foreground">Identity Verification (KYC)</span>
+                            <span className="font-medium flex items-center gap-2">
+                              {kycLabel(accountDetails?.kyc_status)}
+                              {kycCta(accountDetails?.kyc_status) && (
+                                <Link to={kycCta(accountDetails?.kyc_status)!.href} className="text-primary underline underline-offset-4 text-sm">
+                                  {kycCta(accountDetails?.kyc_status)!.label}
+                                </Link>
                               )}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Account Verified</span>
-                            <span className="font-medium">
-                              {selectedAccount.is_verified ? 'Yes' : 'Pending'}
                             </span>
                           </div>
                         </CardContent>
@@ -178,7 +174,7 @@ export default function TradingAccounts() {
                 <div className="mb-8">
                   <h1 className="text-3xl font-bold mb-2">Trading Accounts</h1>
                   <p className="text-muted-foreground">
-                    Manage your trading accounts or open new ones. All accounts comply with Zambia SEC regulations.
+                    Manage your trading accounts or open new ones.
                   </p>
                 </div>
 

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import KYCStatusCard from "@/components/KYC/KYCStatusCard";
 import KYCVerificationFlow from "@/components/KYC/KYCVerificationFlow";
-import { useEnhancedTrading } from "@/hooks/useEnhancedTrading";
 import { InhouseKYCService, type KYCApplication } from "@/services/InhouseKYCService";
+import { Badge } from "@/components/ui/badge";
+import { kycLabel, kycBadgeClass, normalizeKycStatus } from "@/lib/kycStatus";
 import { Shield, Clock, CheckCircle, XCircle } from "lucide-react";
 
 /**
@@ -14,8 +14,7 @@ import { Shield, Clock, CheckCircle, XCircle } from "lucide-react";
  */
 const KYC = () => {
   const { isLoading } = useProtectedRoute();
-  const { user } = useAuth();
-  const { kycStatus, isLoading: isKYCLoading, refreshKYCStatus } = useEnhancedTrading();
+  const { user, accountDetails, refetchAccountDetails } = useAuth();
   const [application, setApplication] = useState<KYCApplication | null>(null);
   const [appLoading, setAppLoading] = useState(true);
 
@@ -27,11 +26,13 @@ const KYC = () => {
       .finally(() => setAppLoading(false));
   }, [user]);
 
-  if (isLoading || isKYCLoading || appLoading) {
+  if (isLoading || appLoading) {
     return <div className="container py-6">Loading...</div>;
   }
 
-  const status = application?.status;
+  // Single source of truth: account_details.kyc_status (via useAuth).
+  // The latest application only supplies details (dates, rejection reason).
+  const status = normalizeKycStatus(accountDetails?.kyc_status ?? application?.status);
 
   return (
     <div className="container space-y-6 py-6">
@@ -45,7 +46,12 @@ const KYC = () => {
         </div>
       </div>
 
-      {kycStatus && <KYCStatusCard kycStatus={kycStatus} />}
+      <Card>
+        <CardContent className="flex items-center justify-between py-4">
+          <span className="text-sm font-medium">Identity verification status</span>
+          <Badge className={kycBadgeClass(status)}>{kycLabel(status)}</Badge>
+        </CardContent>
+      </Card>
 
       {status === "approved" && (
         <Card>
@@ -53,8 +59,10 @@ const KYC = () => {
             <CheckCircle className="mx-auto h-14 w-14 text-gain" />
             <h3 className="text-xl font-semibold">Identity verified</h3>
             <p className="text-sm text-muted-foreground">
-              Our review team approved your {application.document_type === "nrc" ? "National Registration Card" : "passport"} on{" "}
-              {application.reviewed_at ? new Date(application.reviewed_at).toLocaleDateString() : "—"}.
+              {application
+                ? <>Our review team approved your {application.document_type === "nrc" ? "National Registration Card" : "passport"} on{" "}
+                    {application.reviewed_at ? new Date(application.reviewed_at).toLocaleDateString() : "—"}.</>
+                : "Our review team has approved your identity verification."}
             </p>
           </CardContent>
         </Card>
@@ -66,7 +74,7 @@ const KYC = () => {
             <Clock className="mx-auto h-14 w-14 text-warning" />
             <h3 className="text-xl font-semibold">Application under review</h3>
             <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Submitted {new Date(application.created_at).toLocaleString()}. A member of our team
+              {application ? <>Submitted {new Date(application.created_at).toLocaleString()}. </> : null}A member of our team
               is comparing your selfie with your document — most reviews finish within 1–2
               business days, and the outcome will appear here.
             </p>
@@ -74,7 +82,7 @@ const KYC = () => {
         </Card>
       )}
 
-      {(status === "rejected" || !status) && (
+      {(status === "rejected" || status === "not_started") && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -85,8 +93,8 @@ const KYC = () => {
               )}
             </CardTitle>
             <CardDescription>
-              {status === "rejected" && application.rejection_reason
-                ? `Our reviewer said: "${application.rejection_reason}" — fix that and submit again below.`
+              {status === "rejected" && application?.rejection_reason
+                ? `Our reviewer said: "${application?.rejection_reason}" — fix that and submit again below.`
                 : "Five short steps. Your documents are reviewed by a person on our team — never sold, never shared."}
             </CardDescription>
           </CardHeader>
@@ -94,7 +102,7 @@ const KYC = () => {
             <KYCVerificationFlow
               onSubmitted={(app) => {
                 setApplication(app);
-                void refreshKYCStatus();
+                void refetchAccountDetails?.();
               }}
             />
           </CardContent>

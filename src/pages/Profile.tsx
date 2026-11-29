@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from "react-router";
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { User, Shield, Camera, CheckCircle, XCircle, Clock, Award } from "lucide-react";
 import KYCStatusBanner from "@/components/KYC/KYCStatusBanner";
+import { kycLabel, kycCta, normalizeKycStatus } from "@/lib/kycStatus";
 import ActivityStats from "@/components/Profile/ActivityStats";
 import RecentActivityList from "@/components/Profile/RecentActivityList";
 
@@ -255,10 +257,15 @@ const Profile = () => {
                   <p className="text-sm text-muted-foreground">Complete identity verification</p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  {getStatusIcon(accountDetails?.kyc_status || 'not_started')}
+                  {getStatusIcon(normalizeKycStatus(accountDetails?.kyc_status))}
                   <Badge variant="secondary">
-                    {accountDetails?.kyc_status?.replace('_', ' ').toUpperCase() || 'NOT STARTED'}
+                    {kycLabel(accountDetails?.kyc_status)}
                   </Badge>
+                  {kycCta(accountDetails?.kyc_status) && (
+                    <Button size="sm" asChild>
+                      <Link to={kycCta(accountDetails?.kyc_status)!.href}>{kycCta(accountDetails?.kyc_status)!.label}</Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardContent>
