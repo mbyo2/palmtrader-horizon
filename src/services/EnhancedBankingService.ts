@@ -213,39 +213,40 @@ export class EnhancedBankingService {
     return newMethod?.id || "";
   }
 
-  // Enhanced bank account verification with real API integration
+  /**
+   * Instant bank verification is not available in this app — there is no
+   * live Plaid (or equivalent) connection behind it. The previous version
+   * waited two seconds, flipped a coin (~90% "success"), and saved the
+   * account as verified; that was not verification.
+   *
+   * Honest behaviour: save the account as "Pending verification"
+   * (is_verified: false) and say so. Callers must not treat the returned
+   * account as verified.
+   */
   static async verifyBankAccountWithPlaid(accountData: {
     publicToken: string;
     accountId: string;
     metadata: any;
   }, userId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // This would integrate with Plaid API in production
-      // For now, we simulate the verification process
-      
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const { error } = await supabase.from("bank_accounts").insert({
+        user_id: userId,
+        bank_name: accountData.metadata.institution_name,
+        account_number: accountData.metadata.account_number,
+        account_name: accountData.metadata.account_name,
+        is_verified: false,
+        is_primary: false
+      });
 
-      // Mock successful verification (90% success rate)
-      const success = Math.random() > 0.1;
+      if (error) throw error;
 
-      if (success) {
-        // Create verified bank account
-        await supabase.from("bank_accounts").insert({
-          user_id: userId,
-          bank_name: accountData.metadata.institution_name,
-          account_number: accountData.metadata.account_number,
-          account_name: accountData.metadata.account_name,
-          is_verified: true,
-          is_primary: false
-        });
-
-        return { success: true };
-      } else {
-        return { success: false, error: "Bank account verification failed" };
-      }
+      return {
+        success: false,
+        error: "This bank account has been saved as pending verification. It is not verified yet — withdrawals to it are held until verification is complete."
+      };
     } catch (error) {
-      console.error("Plaid verification error:", error);
-      return { success: false, error: "Verification service unavailable" };
+      console.error("Bank account save error:", error);
+      return { success: false, error: "We couldn't save this bank account. Check the details and try again." };
     }
   }
 

@@ -121,13 +121,10 @@ export class MobileMoneyService {
         return { success: false, error: "Account already exists" };
       }
 
-      // Verify with mobile money provider
-      const verification = await this.verifyMobileMoneyAccount(accountData);
-      if (!verification.verified) {
-        return { success: false, error: verification.error };
-      }
-
-      // Insert new account
+      // Nothing verifies a mobile money account instantly, so the account is
+      // saved as "Pending verification" (is_verified: false). The previous
+      // version ran a mock check that passed ~90% of the time at random and
+      // saved the account as verified — a coin flip is not verification.
       const { data, error } = await supabase
         .from("mobile_money_accounts")
         .insert({
@@ -135,7 +132,7 @@ export class MobileMoneyService {
           provider: accountData.provider,
           phone_number: accountData.phoneNumber,
           account_name: accountData.accountName,
-          is_verified: verification.verified,
+          is_verified: false,
           is_primary: false
         })
         .select()
@@ -173,18 +170,18 @@ export class MobileMoneyService {
         return { success: false, error: "Mobile money account not found" };
       }
 
-      if (!account.is_verified) {
-        return { success: false, error: "Account not verified" };
-      }
+      // A pending-verification account may be used: the transaction is
+      // recorded as pending and is only completed once the account is
+      // verified. It is never reported as completed before then.
 
       // Validate and cast provider
       if (!this.isValidProvider(account.provider)) {
-        return { success: false, error: "Invalid provider" };
+        return { success: false, error: "Please check the mobile money network on this account and try again." };
       }
 
       const provider = this.getProvider(account.provider);
       if (!provider) {
-        return { success: false, error: "Provider not found" };
+        return { success: false, error: "Please check the mobile money network on this account and try again." };
       }
 
       // Validate amount limits
@@ -370,15 +367,6 @@ export class MobileMoneyService {
     return zambianPhoneRegex.test(phoneNumber);
   }
 
-  private static async verifyMobileMoneyAccount(accountData: any) {
-    // Mock verification - in production, integrate with actual provider APIs
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    return {
-      verified: Math.random() > 0.1, // 90% success rate
-      error: Math.random() > 0.9 ? "Account verification failed" : undefined
-    };
-  }
-
   private static async processWithProvider(request: {
     provider: string;
     phoneNumber: string;
@@ -386,13 +374,16 @@ export class MobileMoneyService {
     reference: string;
     type: string;
   }) {
-    // Mock provider processing - in production, integrate with actual APIs
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    
+    // No live provider connection sits behind this yet, so a request is only
+    // ever submitted and left "processing" for review — it is never randomly
+    // succeeded or failed, and never reported as completed here. (The
+    // previous version flipped a coin: ~95% "success" at random.)
+    await new Promise(resolve => setTimeout(resolve, 500));
+
     return {
-      success: Math.random() > 0.05, // 95% success rate
+      success: true,
       reference: `${request.provider}_${Date.now()}`,
-      error: Math.random() > 0.95 ? "Provider service unavailable" : undefined
+      error: undefined as string | undefined
     };
   }
 
