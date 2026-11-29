@@ -6,7 +6,7 @@ export default function BankingPage() {
   return (
     <>
       <Helmet>
-        <title>Banking - Palm Cacia</title>
+        <title>PalmCacia — Banking</title>
       </Helmet>
       <div className="container py-8">
         <EnhancedBankingInterface />
