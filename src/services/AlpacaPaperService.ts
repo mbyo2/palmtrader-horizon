@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchQuote } from "./PriceService";
+import { isAlpacaCryptoSymbol } from "./venueRouting";
 
 /**
  * Alpaca sandbox transport.
@@ -99,16 +101,28 @@ export const AlpacaPaperService = {
   placeOrder: async (input: PaperOrderInput): Promise<{ ok: boolean; order: any }> => {
     let qty = input.qty;
     if (qty == null && input.notional != null) {
-      // The broker API takes quantities, not notionals — convert using the
-      // latest Alpaca quote (ask for buys, bid for sells). If no quote is
-      // available the order fails honestly rather than guessing a size.
-      const quoteRes = await call<{ ok: boolean; quote: any }>("get_quote", { symbol: input.symbol });
-      const q = quoteRes.quote?.quote ?? quoteRes.quote;
-      const px = input.side === "buy" ? Number(q?.ap ?? q?.bp ?? 0) : Number(q?.bp ?? q?.ap ?? 0);
-      if (!px || !Number.isFinite(px)) {
-        throw new Error(`No live Alpaca quote available to size a $${input.notional} order for ${input.symbol}`);
+      // The broker API takes quantities, not notionals — convert using a
+      // live price. Crypto sizing (F-01) comes from PriceService/CoinGecko:
+      // the broker's get_quote only serves stocks (its /v2/stocks/… endpoint
+      // 404s for BTCUSD), so sizing crypto from it can never work. Stocks
+      // keep the Alpaca quote path as before.
+      const isCrypto = isAlpacaCryptoSymbol(input.symbol) || input.symbol.includes("/");
+      let px = 0;
+      if (isCrypto) {
+        const quote = await fetchQuote(input.symbol, "crypto");
+        px = quote.price ?? 0;
+      } else {
+        // The broker API takes quantities, not notionals — convert using the
+        // latest Alpaca quote (ask for buys, bid for sells). If no quote is
+        // available the order fails honestly rather than guessing a size.
+        const quoteRes = await call<{ ok: boolean; quote: any }>("get_quote", { symbol: input.symbol });
+        const q = quoteRes.quote?.quote ?? quoteRes.quote;
+        px = input.side === "buy" ? Number(q?.ap ?? q?.bp ?? 0) : Number(q?.bp ?? q?.ap ?? 0);
       }
-      qty = Number((input.notional / px).toFixed(6));
+      if (!px || !Number.isFinite(px)) {
+        throw new Error(`No live price available to size a $${input.notional} order for ${input.symbol}`);
+      }
+      qty = Number((input.notional / px).toFixed(8));
     }
     if (qty == null) throw new Error("qty or notional is required");
     return call<{ ok: boolean; order: any }>("place_order", {
@@ -133,15 +147,32 @@ export const AlpacaPaperService = {
   },
 
   getPortfolioHistory: async (
-    _period: "1D" | "1W" | "1M" | "3M" | "1A" = "1M",
+    period: "1D" | "1W" | "1M" | "3M" | "1A" = "1M",
     _timeframe?: string,
   ): Promise<{ ok: boolean; history: { timestamp: number[]; equity: number[]; profit_loss: number[]; profit_loss_pct: number[]; base_value: number; timeframe: string } }> => {
-    // The broker function exposes no portfolio-history action yet, so the
-    // chart degrades to empty instead of erroring (or worse, faking a series).
-    return {
-      ok: true,
-      history: { timestamp: [], equity: [], profit_loss: [], profit_loss_pct: [], base_value: 0, timeframe: "1D" },
-    };
+    // F-12: real balance history from the broker (get_portfolio_history).
+    // Unlinked users / broker failures degrade to an empty series, which
+    // the chart renders as its honest "no history yet" state.
+    try {
+      const res = await call<{ ok: boolean; linked: boolean; history: any }>("get_portfolio_history", { period });
+      const h = res.history ?? {};
+      return {
+        ok: true,
+        history: {
+          timestamp: Array.isArray(h.timestamp) ? h.timestamp : [],
+          equity: Array.isArray(h.equity) ? h.equity : [],
+          profit_loss: Array.isArray(h.profit_loss) ? h.profit_loss : [],
+          profit_loss_pct: Array.isArray(h.profit_loss_pct) ? h.profit_loss_pct : [],
+          base_value: Number(h.base_value ?? 0),
+          timeframe: String(h.timeframe ?? period),
+        },
+      };
+    } catch {
+      return {
+        ok: true,
+        history: { timestamp: [], equity: [], profit_loss: [], profit_loss_pct: [], base_value: 0, timeframe: "1D" },
+      };
+    }
   },
 
   /** Realized P&L (FIFO) computed client-side from the user's filled Alpaca orders. */

@@ -153,7 +153,7 @@ const FundTransferInterface = () => {
             user_id: user.id,
             bank_account_id: selectedBankAccount,
             amount: parsedAmount,
-            direction: 'withdraw',
+            direction: 'withdrawal',
             status: 'pending'
           });
           if (error) throw error;
@@ -183,7 +183,7 @@ const FundTransferInterface = () => {
           user_id: user.id,
           bank_account_id: selectedBankAccount,
           amount: parsedAmount,
-          direction: transferType === "deposit" ? 'deposit' : 'withdraw',
+          direction: transferType === "deposit" ? 'deposit' : 'withdrawal',
           status: transferType === 'deposit' ? 'completed' : 'pending'
         });
         if (error) throw error;
@@ -192,7 +192,7 @@ const FundTransferInterface = () => {
           user_id: user.id,
           account_id: selectedMobileAccount,
           amount: parsedAmount,
-          type: transferType,
+          type: transferType === "deposit" ? 'deposit' : 'withdrawal',
           status: transferType === 'deposit' ? 'completed' : 'pending'
         });
         if (error) throw error;

@@ -2,69 +2,72 @@
  * DemoMarket — simulated market data for PalmTrader Horizon's frontend demo mode.
  *
  * This is the single source of simulated prices for the whole app when the
- * demo backend is active (see DemoBackend). Prices random-walk around seeded
- * base values on a 2-second tick so every surface (spot, futures, convert,
- * portfolio, alerts) sees the same moving market.
+ * demo backend is active (see DemoBackend). Prices random-walk on a 2-second
+ * tick so every surface (spot, futures, convert, portfolio, alerts) sees the
+ * same moving market.
  *
- * All data here is DEMO data. When the real Supabase backend is wired up,
- * services stop calling this module — nothing else needs to change.
+ * F-10: the engine used to seed itself from HARDCODED prices (BTC 97412,
+ * ZCCM 64.20) that went stale and were shown to signed-out visitors as if
+ * live. There are no hardcoded prices left in this file: the engine seeds
+ * from LIVE sources at startup (CoinGecko for crypto, `luse_listings` for
+ * LuSE, Alpaca market data for US stocks) and the walk runs around that
+ * live anchor. If a live source does not answer, the instrument stays
+ * unseeded (price 0 / no change) instead of falling back to an invented
+ * number. The walk itself is still simulated — this is the demo engine, and
+ * signed-in users trade the real Alpaca venue, not this engine.
  */
 
-export const USD_ZMW_RATE = 25.4;
+import { supabase } from "@/integrations/supabase/client";
+
+/** USD/ZMW rate, set from the live CoinGecko Tether/ZMW price at seed time. 0 = not yet seeded. */
+export let USD_ZMW_RATE = 0;
 
 export interface CryptoPairDef {
   id: string;
   base: string;
   quote: string;
-  baseUsd: number; // reference price of 1 unit of base in USD
 }
 
 export const CRYPTO_PAIRS: CryptoPairDef[] = [
-  { id: 'BTC-USDT', base: 'BTC', quote: 'USDT', baseUsd: 97412 },
-  { id: 'ETH-USDT', base: 'ETH', quote: 'USDT', baseUsd: 3418 },
-  { id: 'BNB-USDT', base: 'BNB', quote: 'USDT', baseUsd: 692 },
-  { id: 'SOL-USDT', base: 'SOL', quote: 'USDT', baseUsd: 213.4 },
-  { id: 'XRP-USDT', base: 'XRP', quote: 'USDT', baseUsd: 2.34 },
-  { id: 'ADA-USDT', base: 'ADA', quote: 'USDT', baseUsd: 0.97 },
-  { id: 'DOGE-USDT', base: 'DOGE', quote: 'USDT', baseUsd: 0.318 },
-  { id: 'BTC-ZMW', base: 'BTC', quote: 'ZMW', baseUsd: 97412 },
-  { id: 'ETH-ZMW', base: 'ETH', quote: 'ZMW', baseUsd: 3418 },
-  { id: 'USDT-ZMW', base: 'USDT', quote: 'ZMW', baseUsd: 1 },
+  { id: 'BTC-USDT', base: 'BTC', quote: 'USDT' },
+  { id: 'ETH-USDT', base: 'ETH', quote: 'USDT' },
+  { id: 'BNB-USDT', base: 'BNB', quote: 'USDT' },
+  { id: 'SOL-USDT', base: 'SOL', quote: 'USDT' },
+  { id: 'XRP-USDT', base: 'XRP', quote: 'USDT' },
+  { id: 'ADA-USDT', base: 'ADA', quote: 'USDT' },
+  { id: 'DOGE-USDT', base: 'DOGE', quote: 'USDT' },
+  { id: 'BTC-ZMW', base: 'BTC', quote: 'ZMW' },
+  { id: 'ETH-ZMW', base: 'ETH', quote: 'ZMW' },
+  { id: 'USDT-ZMW', base: 'USDT', quote: 'ZMW' },
 ];
-
-export const CRYPTO_USD_BASE: Record<string, number> = {
-  BTC: 97412, ETH: 3418, BNB: 692, SOL: 213.4, XRP: 2.34, ADA: 0.97,
-  DOGE: 0.318, DOT: 8.9, USDC: 1, USDT: 1, USD: 1,
-};
 
 export interface StockDef {
   symbol: string;
   name: string;
   currency: 'USD' | 'ZMW';
   market: 'US' | 'LuSE';
-  basePrice: number;
 }
 
 export const STOCKS: StockDef[] = [
-  { symbol: 'AAPL', name: 'Apple Inc.', currency: 'USD', market: 'US', basePrice: 213.88 },
-  { symbol: 'MSFT', name: 'Microsoft Corporation', currency: 'USD', market: 'US', basePrice: 415.50 },
-  { symbol: 'NVDA', name: 'NVIDIA Corporation', currency: 'USD', market: 'US', basePrice: 183.34 },
-  { symbol: 'AMZN', name: 'Amazon.com Inc.', currency: 'USD', market: 'US', basePrice: 218.94 },
-  { symbol: 'GOOGL', name: 'Alphabet Inc.', currency: 'USD', market: 'US', basePrice: 300.88 },
-  { symbol: 'META', name: 'Meta Platforms Inc.', currency: 'USD', market: 'US', basePrice: 660.57 },
-  { symbol: 'TSLA', name: 'Tesla Inc.', currency: 'USD', market: 'US', basePrice: 175.20 },
-  { symbol: 'JPM', name: 'JPMorgan Chase & Co.', currency: 'USD', market: 'US', basePrice: 198.40 },
-  { symbol: 'NFLX', name: 'Netflix Inc.', currency: 'USD', market: 'US', basePrice: 762.15 },
-  { symbol: 'AMD', name: 'Advanced Micro Devices', currency: 'USD', market: 'US', basePrice: 122.60 },
+  { symbol: 'AAPL', name: 'Apple Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'MSFT', name: 'Microsoft Corporation', currency: 'USD', market: 'US' },
+  { symbol: 'NVDA', name: 'NVIDIA Corporation', currency: 'USD', market: 'US' },
+  { symbol: 'AMZN', name: 'Amazon.com Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'GOOGL', name: 'Alphabet Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'META', name: 'Meta Platforms Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'TSLA', name: 'Tesla Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'JPM', name: 'JPMorgan Chase & Co.', currency: 'USD', market: 'US' },
+  { symbol: 'NFLX', name: 'Netflix Inc.', currency: 'USD', market: 'US' },
+  { symbol: 'AMD', name: 'Advanced Micro Devices', currency: 'USD', market: 'US' },
   // LuSE (Lusaka Securities Exchange) — demo prices in ZMW
-  { symbol: 'ZCCM', name: 'ZCCM Investment Holdings Plc', currency: 'ZMW', market: 'LuSE', basePrice: 64.20 },
-  { symbol: 'ZANACO', name: 'Zambia National Commercial Bank Plc', currency: 'ZMW', market: 'LuSE', basePrice: 5.24 },
-  { symbol: 'ATEL', name: 'Airtel Networks Zambia Plc', currency: 'ZMW', market: 'LuSE', basePrice: 104.75 },
-  { symbol: 'CECZ', name: 'Copperbelt Energy Corporation Plc', currency: 'ZMW', market: 'LuSE', basePrice: 14.86 },
-  { symbol: 'ZAMEFA', name: 'Metal Fabricators of Zambia Plc', currency: 'ZMW', market: 'LuSE', basePrice: 8.62 },
-  { symbol: 'SCBL', name: 'Standard Chartered Bank Zambia Plc', currency: 'ZMW', market: 'LuSE', basePrice: 2.94 },
-  { symbol: 'CHIL', name: 'Chilanga Cement Plc', currency: 'ZMW', market: 'LuSE', basePrice: 21.30 },
-  { symbol: 'PUMA', name: 'Puma Energy Zambia Plc', currency: 'ZMW', market: 'LuSE', basePrice: 3.87 },
+  { symbol: 'ZCCM', name: 'ZCCM Investment Holdings Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'ZANACO', name: 'Zambia National Commercial Bank Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'ATEL', name: 'Airtel Networks Zambia Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'CECZ', name: 'Copperbelt Energy Corporation Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'ZAMEFA', name: 'Metal Fabricators of Zambia Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'SCBL', name: 'Standard Chartered Bank Zambia Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'CHIL', name: 'Chilanga Cement Plc', currency: 'ZMW', market: 'LuSE' },
+  { symbol: 'PUMA', name: 'Puma Energy Zambia Plc', currency: 'ZMW', market: 'LuSE' },
 ];
 
 export function getStockDef(symbol: string): StockDef | undefined {
@@ -92,32 +95,37 @@ const CRYPTO_NAMES: Record<string, string> = {
 export function getInstrument(id: string): InstrumentDef | undefined {
   const stock = getStockDef(id);
   if (stock) {
-    return { symbol: stock.symbol, name: stock.name, currency: stock.currency, exchange: stock.market, basePrice: stock.basePrice };
+    return { symbol: stock.symbol, name: stock.name, currency: stock.currency, exchange: stock.market, basePrice: getStockPrice(stock.symbol) };
   }
   const pair = getPairDef(id);
   if (pair) {
     return {
       symbol: pair.id, name: `${CRYPTO_NAMES[pair.base] || pair.base} / ${pair.quote}`,
       currency: pair.quote, exchange: 'Crypto',
-      basePrice: pair.quote === 'ZMW' ? pair.baseUsd * USD_ZMW_RATE : pair.baseUsd,
+      basePrice: getPairPrice(pair.id),
     };
   }
-  const base = CRYPTO_USD_BASE[id.toUpperCase()];
-  if (base !== undefined) {
-    return { symbol: id.toUpperCase(), name: CRYPTO_NAMES[id.toUpperCase()] || id.toUpperCase(), currency: 'USD', exchange: 'Crypto', basePrice: base };
+  const live = getCryptoPrice(id);
+  if (live > 0) {
+    return { symbol: id.toUpperCase(), name: CRYPTO_NAMES[id.toUpperCase()] || id.toUpperCase(), currency: 'USD', exchange: 'Crypto', basePrice: live };
   }
   return undefined;
 }
 
-/** USD value of 1 unit of a currency/asset (ZMW converted at the demo rate). */
+/** USD value of 1 unit of a currency/asset (ZMW converted at the live rate). NaN when unseeded. */
 export function usdValueOf(currency: string): number {
-  if (currency === 'ZMW') return 1 / USD_ZMW_RATE;
-  return CRYPTO_USD_BASE[currency] ?? 1;
+  if (currency === 'ZMW') return USD_ZMW_RATE > 0 ? 1 / USD_ZMW_RATE : NaN;
+  if (currency === 'USD' || currency === 'USDT' || currency === 'USDC') return 1;
+  const px = priceState.get(`CRYPTO:${currency.toUpperCase()}`);
+  return px !== undefined && px > 0 ? px : NaN;
 }
 
-/** Price of `base` denominated in `quote` (e.g. BTC in ZMW). */
+/** Price of `base` denominated in `quote` (e.g. BTC in ZMW). NaN when either side is unseeded. */
 export function crossRate(base: string, quote: string): number {
-  return usdValueOf(base) / usdValueOf(quote);
+  const b = usdValueOf(base);
+  const q = usdValueOf(quote);
+  if (!Number.isFinite(b) || !Number.isFinite(q) || q === 0) return NaN;
+  return b / q;
 }
 
 // ---------------------------------------------------------------------------
@@ -129,22 +137,89 @@ const openState = new Map<string, number>(); // price at engine start (≈24h ag
 const listeners = new Set<() => void>();
 let engineStarted = false;
 
-function seedPrices() {
-  CRYPTO_PAIRS.forEach(p => {
-    const px = p.baseUsd * (p.quote === 'ZMW' ? USD_ZMW_RATE : 1);
-    priceState.set(p.id, px);
-    openState.set(p.id, px * (1 - 0.008));
-  });
-  Object.entries(CRYPTO_USD_BASE).forEach(([sym, px]) => {
-    priceState.set(`CRYPTO:${sym}`, px);
-    openState.set(`CRYPTO:${sym}`, px * (1 - 0.008));
-  });
-  STOCKS.forEach(s => {
-    priceState.set(`STOCK:${s.symbol}`, s.basePrice);
-    openState.set(`STOCK:${s.symbol}`, s.basePrice * (1 - 0.005));
-  });
-  priceState.set('FX:USDZMW', USD_ZMW_RATE);
-  openState.set('FX:USDZMW', USD_ZMW_RATE);
+const COINGECKO_IDS: Record<string, string> = {
+  BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin', SOL: 'solana',
+  XRP: 'ripple', ADA: 'cardano', DOGE: 'dogecoin', DOT: 'polkadot',
+  LINK: 'chainlink', LTC: 'litecoin', USDT: 'tether', USDC: 'usd-coin',
+};
+
+function setSeededPrice(key: string, price: number, changePct: number | null) {
+  if (!Number.isFinite(price) || price <= 0) return;
+  priceState.set(key, price);
+  // Open = price implied by the real 24h change when known, else the price
+  // itself (0% change) — never a fabricated move.
+  const open = changePct !== null && Number.isFinite(changePct)
+    ? price / (1 + changePct / 100)
+    : price;
+  openState.set(key, open);
+}
+
+/** Seed the engine from live sources. Runs once, in the background; a source
+ *  that does not answer simply leaves its instruments unseeded. */
+async function fetchLiveSeed(): Promise<void> {
+  // Crypto + FX from CoinGecko (one request).
+  try {
+    const ids = Object.values(COINGECKO_IDS).join(',');
+    const res = await fetch(
+      `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,zmw&include_24hr_change=true`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      for (const [sym, id] of Object.entries(COINGECKO_IDS)) {
+        const row = data?.[id];
+        if (row && typeof row.usd === 'number' && row.usd > 0) {
+          setSeededPrice(`CRYPTO:${sym}`, row.usd, typeof row.usd_24h_change === 'number' ? row.usd_24h_change : null);
+        }
+      }
+      const zmw = data?.tether?.zmw;
+      if (typeof zmw === 'number' && zmw > 0) {
+        USD_ZMW_RATE = zmw;
+        priceState.set('FX:USDZMW', zmw);
+        openState.set('FX:USDZMW', zmw);
+      }
+    }
+  } catch { /* unseeded crypto stays unseeded */ }
+
+  // LuSE listings from the live table.
+  try {
+    const { data } = await supabase
+      .from('luse_listings')
+      .select('symbol, last_price, day_change_pct')
+      .eq('is_active', true);
+    for (const row of data ?? []) {
+      const px = Number((row as any).last_price);
+      const chg = (row as any).day_change_pct;
+      if (px > 0) setSeededPrice(`STOCK:${String((row as any).symbol).toUpperCase()}`, px, typeof chg === 'number' ? chg : null);
+    }
+  } catch { /* unseeded LuSE stays unseeded */ }
+
+  // US stocks from Alpaca market data (one batch call).
+  try {
+    const usSymbols = STOCKS.filter((s) => s.market === 'US').map((s) => s.symbol);
+    const { data, error } = await supabase.functions.invoke('alpaca-market-data', {
+      body: { action: 'get_quotes', symbols: usSymbols },
+    });
+    if (!error && data?.quotes) {
+      for (const sym of usSymbols) {
+        const q = data.quotes[sym];
+        const px = Number(q?.price ?? q?.close ?? 0);
+        if (px > 0) setSeededPrice(`STOCK:${sym}`, px, typeof q?.changePercent === 'number' ? q.changePercent : null);
+      }
+    }
+  } catch { /* unseeded US stocks stay unseeded */ }
+
+  // ZMW crypto pairs derive from the USD price × live FX rate.
+  if (USD_ZMW_RATE > 0) {
+    for (const p of CRYPTO_PAIRS) {
+      if (p.quote !== 'ZMW') continue;
+      const usd = priceState.get(`CRYPTO:${p.base}`);
+      if (usd) setSeededPrice(p.id, usd * USD_ZMW_RATE, null);
+    }
+    const usdt = priceState.get('CRYPTO:USDT');
+    if (usdt) setSeededPrice('USDT-ZMW', usdt * USD_ZMW_RATE, null);
+  }
+
+  listeners.forEach((fn) => fn());
 }
 
 function tick() {
@@ -164,7 +239,9 @@ function tick() {
 export function ensurePriceEngine() {
   if (engineStarted) return;
   engineStarted = true;
-  seedPrices();
+  // No hardcoded seeds any more (F-10): the live fetch anchors the walk.
+  // Surfaces subscribed before the seed lands see 0/unseeded, then re-render.
+  void fetchLiveSeed();
   setInterval(tick, 2000);
 }
 
@@ -174,23 +251,31 @@ export function subscribePrices(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-/** Current price of a trading pair id, e.g. 'BTC-USDT'. */
+/** Current price of a trading pair id, e.g. 'BTC-USDT'. 0 when unseeded.
+ *  Pairs derive from the live-seeded base price (× the live FX rate for
+ *  ZMW pairs) — never from a hardcoded pair price. */
 export function getPairPrice(pairId: string): number {
   ensurePriceEngine();
-  return priceState.get(pairId) ?? getPairDef(pairId)?.baseUsd ?? 0;
+  const seeded = priceState.get(pairId);
+  if (seeded !== undefined) return seeded;
+  const def = getPairDef(pairId);
+  if (!def) return 0;
+  const base = getCryptoPrice(def.base);
+  if (!base) return 0;
+  if (def.quote === 'ZMW') return USD_ZMW_RATE > 0 ? base * USD_ZMW_RATE : 0;
+  return base;
 }
 
-/** Current USD price of a crypto asset symbol, e.g. 'BTC'. */
+/** Current USD price of a crypto asset symbol, e.g. 'BTC'. 0 when unseeded. */
 export function getCryptoPrice(symbol: string): number {
   ensurePriceEngine();
-  return priceState.get(`CRYPTO:${symbol.toUpperCase()}`) ?? CRYPTO_USD_BASE[symbol.toUpperCase()] ?? 0;
+  return priceState.get(`CRYPTO:${symbol.toUpperCase()}`) ?? 0;
 }
 
-/** Current price of a stock symbol in its listing currency. */
+/** Current price of a stock symbol in its listing currency. 0 when unseeded. */
 export function getStockPrice(symbol: string): number {
   ensurePriceEngine();
-  const def = getStockDef(symbol);
-  return priceState.get(`STOCK:${symbol.toUpperCase()}`) ?? def?.basePrice ?? 0;
+  return priceState.get(`STOCK:${symbol.toUpperCase()}`) ?? 0;
 }
 
 /** Current price of any instrument: pair id, crypto symbol or stock symbol. */

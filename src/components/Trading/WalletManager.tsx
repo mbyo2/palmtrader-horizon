@@ -25,13 +25,18 @@ export const WalletManager: React.FC = () => {
   const handleDeposit = async () => {
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount <= 0) return;
-    
+
     if (isDemo) {
+      // F-13: useWallet already toasts the true outcome — success only when
+      // the deposit actually landed. This handler must not add a second,
+      // unchecked success toast on top (the old code claimed "$X added"
+      // while the deposit had failed and the balance never moved).
       await deposit(amount);
       await refreshAccounts();
-      toast.success(`$${amount.toLocaleString()} added to demo account`);
     } else {
-      toast.info("Live deposits will be available once payment APIs are connected.");
+      // Deposits live on the Transfers page (test mode); this tab has no
+      // live-deposit path, so say so instead of promising a future API.
+      toast.info("Deposits are made from Transfers, in test mode — no live payment rail is connected here.");
     }
     setDepositAmount('');
   };
@@ -39,32 +44,32 @@ export const WalletManager: React.FC = () => {
   const handleDemoQuickDeposit = async (amount: number) => {
     await deposit(amount);
     await refreshAccounts();
-    toast.success(`$${amount.toLocaleString()} added`);
   };
 
   const handleWithdraw = async () => {
     const amount = parseFloat(withdrawAmount);
     if (isNaN(amount) || amount <= 0) return;
-    
+
     if (isDemo) {
       await withdraw(amount);
       await refreshAccounts();
     } else {
-      toast.info("Live withdrawals will be available once payment APIs are connected.");
+      toast.info("Withdrawals are made from Transfers, in test mode — no live payment rail is connected here.");
     }
     setWithdrawAmount('');
   };
 
   const handleResetDemo = async () => {
     if (!user) return;
-    
+
     // Reset wallet balance to 100,000
     const currentBalance = getBalance('USD')?.available || 0;
     const resetAmount = 100000 - currentBalance;
+    let moneyOk = true;
     if (resetAmount > 0) {
-      await deposit(resetAmount);
+      moneyOk = (await deposit(resetAmount)).success;
     } else if (resetAmount < 0) {
-      await withdraw(Math.abs(resetAmount));
+      moneyOk = (await withdraw(Math.abs(resetAmount))).success;
     }
 
     // Clear all portfolio positions
@@ -72,7 +77,7 @@ export const WalletManager: React.FC = () => {
       .from("portfolio")
       .delete()
       .eq("user_id", user.id);
-    
+
     if (portfolioError) console.error("Error clearing portfolio:", portfolioError);
 
     // Clear all trade records
@@ -80,11 +85,25 @@ export const WalletManager: React.FC = () => {
       .from("trades")
       .delete()
       .eq("user_id", user.id);
-    
+
     if (tradesError) console.error("Error clearing trades:", tradesError);
 
     await refreshAccounts();
-    toast.success("Demo account reset to $100,000 — positions and history cleared");
+    // F-13: only claim the reset when the balance actually got there.
+    // (The old toast claimed "$100,000" while the deposit under it failed.)
+    // Read the balance back from the database — the local state may be stale.
+    const { data: walletRow } = await supabase
+      .from("wallets")
+      .select("available_balance")
+      .eq("user_id", user.id)
+      .eq("currency", "USD")
+      .maybeSingle();
+    const after = Number(walletRow?.available_balance);
+    if (moneyOk && Number.isFinite(after) && Math.abs(after - 100000) < 0.01) {
+      toast.success("Demo account reset to $100,000 — positions and history cleared");
+    } else {
+      toast.error("Demo reset didn't finish — the balance isn't $100,000 yet. Try again.");
+    }
   };
 
   const formatCurrency = (amount: number, currency: string) => {

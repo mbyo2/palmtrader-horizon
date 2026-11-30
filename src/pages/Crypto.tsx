@@ -132,7 +132,7 @@ const PriceTicker = ({ cryptoId }: { cryptoId: string }) => {
   const { price, change, isLoading } = useCryptoData(cryptoId);
   
   const formatPrice = (p: number | null) => {
-    if (!p) return "$0.00";
+    if (!p) return "Unavailable";
     if (p >= 1000) return `$${p.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
     if (p >= 1) return `$${p.toFixed(2)}`;
     return `$${p.toFixed(4)}`;

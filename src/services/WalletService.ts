@@ -283,25 +283,30 @@ export class WalletService {
 
   private static async syncTradingAccountBalance(userId: string, newBalance: number): Promise<void> {
     try {
-      const { data: activeAccount } = await supabase
+      // F-06: sync ONLY the demo row. The most-recent ACTIVE row is the
+      // Alpaca-linked live row once linked — stamping wallet figures onto
+      // it would overwrite Alpaca's real cash with fiction. Live rows are
+      // synced from Alpaca itself (alpaca-broker get_account), never here.
+      const { data: demoAccount } = await supabase
         .from("trading_accounts")
         .select("id, balance, available_balance")
         .eq("user_id", userId)
         .eq("is_active", true)
+        .eq("account_type", "demo")
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      if (activeAccount) {
-        const balanceDiff = newBalance - activeAccount.available_balance;
+      if (demoAccount) {
+        const balanceDiff = newBalance - demoAccount.available_balance;
         await supabase
           .from("trading_accounts")
           .update({
             available_balance: newBalance,
-            balance: activeAccount.balance + balanceDiff,
+            balance: demoAccount.balance + balanceDiff,
             updated_at: new Date().toISOString()
           })
-          .eq("id", activeAccount.id);
+          .eq("id", demoAccount.id);
       }
     } catch (error) {
       devConsole.error("Error syncing trading account balance:", error);

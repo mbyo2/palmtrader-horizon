@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
  * through here so a symbol shows one price everywhere. Sources, in order:
  *  - US stocks: Alpaca market data → Finnhub → last cached row in
  *    `market_data` (with its real timestamp).
- *  - Crypto: CoinGecko → Alpaca market data.
+ *  - Crypto: CoinGecko. (The Alpaca leg was removed 2026-11-30: the
+ *    market-data function has no crypto endpoint, so it could never answer.)
  *  - LuSE: the `luse_listings` table (scraped exchange data, with its
  *    real `updated_at`).
  *
@@ -209,26 +210,11 @@ async function cryptoQuote(symbol: string): Promise<Quote> {
     }
   }
 
-  // 2) Alpaca crypto quote
-  try {
-    const { data, error } = await supabase.functions.invoke("alpaca-market-data", {
-      body: { action: "get_quote", symbol: `${base}/USD` },
-    });
-    if (!error && data && !data.error && typeof data.price === "number" && data.price > 0) {
-      return {
-        symbol,
-        price: data.price,
-        change24h: typeof data.changePercent === "number" ? data.changePercent : null,
-        currency: "USD",
-        source: "alpaca",
-        asOf: typeof data.timestamp === "number" ? data.timestamp : Date.now(),
-        unavailable: false,
-      };
-    }
-  } catch {
-    /* fall through */
-  }
-
+  // F-07: the Alpaca fallback is gone. `alpaca-market-data` has no crypto
+  // endpoint at all (every path is /stocks/…), so calling it with `BTC/USD`
+  // only ever returned UNSUPPORTED_SYMBOL. CoinGecko is the crypto source;
+  // when it does not answer the quote is honestly `unavailable` — never an
+  // invented number, never a dead-end call.
   return unavailableQuote(symbol, "USD");
 }
 

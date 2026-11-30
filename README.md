@@ -32,6 +32,10 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
+> Note: run the install first on a fresh checkout — a stale `node_modules`
+> (e.g. react-router 6 installed while the lockfile wants 7) fails the build
+> with `"NavLink" is not exported`. `bun install` works too.
+
 # Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```

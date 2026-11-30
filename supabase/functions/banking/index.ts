@@ -101,6 +101,20 @@ async function handleAccountVerification(data: BankAccountVerification, supabase
 async function handleFundTransfer(data: FundTransfer, supabaseClient: any, userId: string) {
   console.log('Processing transfer:', data, 'for user:', userId)
 
+  // F-15 drift note: the LIVE banking function enforces this KYC gate
+  // ("KYC verification required before deposits or withdrawals") but the
+  // repo source did not — live and repo had drifted. The gate is now in the
+  // repo source too, so a redeploy cannot silently drop it. Approved KYC
+  // only; anything else is refused before any money moves.
+  const { data: accountDetails } = await supabaseClient
+    .from('account_details')
+    .select('kyc_status')
+    .eq('id', userId)
+    .maybeSingle()
+  if (accountDetails?.kyc_status !== 'approved') {
+    throw new Error('KYC verification required before deposits or withdrawals')
+  }
+
   // Validate amount
   if (data.amount <= 0) {
     throw new Error('Amount must be greater than 0')

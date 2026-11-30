@@ -92,7 +92,9 @@ export const DemoStorePortfolio = ({ market }: { market: "us" | "zm" }) => {
         .map((w) => {
           const total = w.available_balance + w.locked_balance;
           const usdPrice =
-            w.currency === "ZMW" ? 1 / USD_ZMW_RATE : w.currency === "USD" || w.currency === "USDT" || w.currency === "USDC" ? 1 : getCryptoPrice(w.currency);
+            w.currency === "ZMW"
+              ? (USD_ZMW_RATE > 0 ? 1 / USD_ZMW_RATE : NaN)
+              : w.currency === "USD" || w.currency === "USDT" || w.currency === "USDC" ? 1 : getCryptoPrice(w.currency);
           return { ...w, total, usdPrice, usdValue: total * usdPrice };
         })
         .sort((a, b) => b.usdValue - a.usdValue),
@@ -109,9 +111,10 @@ export const DemoStorePortfolio = ({ market }: { market: "us" | "zm" }) => {
   const cashZMW = state.stockCash.ZMW || 0;
 
   // One honest total, in USD terms: stock cash + stock positions in both
-  // currencies (ZMW converted at the demo rate) + spot wallet holdings.
+  // currencies (ZMW converted at the live rate; NaN until the rate seeds)
+  // + spot wallet holdings.
   const totalEquityUSD =
-    cashUSD + usPositionsValue + (cashZMW + zmPositionsValue) / USD_ZMW_RATE + spotUsdValue;
+    cashUSD + usPositionsValue + (USD_ZMW_RATE > 0 ? (cashZMW + zmPositionsValue) / USD_ZMW_RATE : NaN) + spotUsdValue;
 
   if (market === "zm") {
     return (

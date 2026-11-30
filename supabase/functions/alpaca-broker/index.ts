@@ -281,7 +281,42 @@ Deno.serve(async (req) => {
         const orders = await alpacaFetch(
           `/v1/trading/accounts/${linked.alpaca_account_id}/orders?status=${encodeURIComponent(status)}&limit=${limit}`,
         );
+        // F-17: the local mirror is written once at placement and otherwise
+        // went stale (filled orders stayed 'pending'). Sync it from this
+        // read-back — Alpaca is the source of truth — so order history in
+        // the app agrees with the venue. Same status translation as
+        // place_order (the local CHECK only accepts
+        // pending/filled/cancelled/rejected/partial).
+        for (const o of (orders ?? [])) {
+          const localStatus =
+            o.status === 'filled' ? 'filled'
+            : o.status === 'partially_filled' ? 'partial'
+            : o.status === 'canceled' || o.status === 'cancelled' ? 'cancelled'
+            : o.status === 'rejected' ? 'rejected'
+            : 'pending';
+          await adminClient.from('orders').update({
+            status: localStatus,
+            filled_quantity: o.filled_qty != null ? Number(o.filled_qty) : undefined,
+            average_fill_price: o.filled_avg_price != null ? Number(o.filled_avg_price) : undefined,
+            updated_at: new Date().toISOString(),
+          }).eq('alpaca_order_id', o.id).eq('user_id', userId);
+        }
         return jsonResponse({ ok: true, linked: true, orders });
+      }
+
+      case 'get_portfolio_history': {
+        // F-12: real balance history from the broker (the client used to
+        // return an empty series, so Home showed a flat line). Broker
+        // portfolio-history endpoint; period 1D/1W/1M/3M/1A maps to Alpaca
+        // periods, timeframe to the matching bar size.
+        const linked = await getLinkedAccount();
+        if (!linked?.alpaca_account_id) return jsonResponse({ ok: true, linked: false, history: { timestamp: [], equity: [], profit_loss: [], profit_loss_pct: [], base_value: 0, timeframe: '1D' } });
+        const period = String(body.period ?? '1M');
+        const tfByPeriod: Record<string, string> = { '1D': '5Min', '1W': '15Min', '1M': '1D', '3M': '1D', '1A': '1D' };
+        const history = await alpacaFetch(
+          `/v1/trading/accounts/${linked.alpaca_account_id}/portfolio/history?period=${encodeURIComponent(period)}&timeframe=${encodeURIComponent(tfByPeriod[period] ?? '1D')}`,
+        );
+        return jsonResponse({ ok: true, linked: true, history });
       }
 
       case 'place_order': {
@@ -350,6 +385,20 @@ Deno.serve(async (req) => {
       case 'get_quote': {
         const { symbol } = body;
         if (!symbol) return jsonResponse({ error: 'symbol required' }, 400);
+        // F-01: crypto symbols route to the crypto endpoint. The stocks
+        // endpoint 404s for BTCUSD ("no quote found for BTCUSD"), which made
+        // every amount-first crypto market buy un-sizable. Crypto pairs are
+        // BASE/USD (e.g. BTCUSD, BTC/USD); anything else stays on stocks.
+        const raw = String(symbol).toUpperCase().replace(/\//g, '');
+        const CRYPTO_BASES = new Set(['AAVE','ALGO','APE','AVAX','BAT','BCH','BTC','CRV','DOGE','DOT','ETH','GRT','LINK','LTC','MKR','NEAR','PAXG','PEPE','SHIB','SOL','SUSHI','UNI','USDC','XRP','XTZ','YFI']);
+        const isCrypto = raw.endsWith('USD') && CRYPTO_BASES.has(raw.slice(0, -3));
+        if (isCrypto) {
+          const pair = `${raw.slice(0, -3)}/USD`;
+          const data = await alpacaMarketDataFetch(
+            `/v2/crypto/${encodeURIComponent(pair)}/quotes/latest`,
+          );
+          return jsonResponse({ ok: true, quote: data });
+        }
         const data = await alpacaMarketDataFetch(
           `/v2/stocks/${encodeURIComponent(symbol)}/quotes/latest?feed=iex`,
         );
