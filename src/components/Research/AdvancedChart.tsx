@@ -120,9 +120,9 @@ const AdvancedChart: React.FC<AdvancedChartProps> = ({
       <div className="w-full" style={{ height }}>
         <ChartContainer
           config={{
-            price: { theme: { dark: '#F0B90B', light: '#F0B90B' } },
+            price: { theme: { dark: '#6AFF41', light: '#6AFF41' } },
             prediction: { theme: { dark: '#ff9800', light: '#ff9800' } },
-            sma50: { theme: { dark: '#0ECB81', light: '#0ECB81' } },
+            sma50: { theme: { dark: '#6AFF41', light: '#6AFF41' } },
             sma200: { theme: { dark: '#F6465D', light: '#F6465D' } },
             volume: { theme: { dark: '#64748b', light: '#64748b' } },
           }}

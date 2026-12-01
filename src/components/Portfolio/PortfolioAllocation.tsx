@@ -15,7 +15,7 @@ interface PortfolioAllocationProps {
 }
 
 const COLORS = [
-  "#F0B90B", "#0ECB81", "#F6465D", "#848E9C", "#F8D33A", 
+  "#6AFF41", "#00FFC2", "#F6465D", "#777777", "#F8D33A", 
   "#4C8BF5", "#B7BDC6", "#2EBD85", "#FF6B81", "#707A8A"
 ];
 

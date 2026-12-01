@@ -120,10 +120,10 @@ export const MobileStockChart = ({
 
     if (useChartType === "candlestick" && hasOHLC) {
       const candlestickSeries = chartRef.current.addSeries(CandlestickSeries, {
-        upColor: "#0ECB81",
+        upColor: "#6AFF41",
         downColor: "#F6465D",
         borderVisible: false,
-        wickUpColor: "#0ECB81",
+        wickUpColor: "#6AFF41",
         wickDownColor: "#F6465D",
       });
 
@@ -141,7 +141,7 @@ export const MobileStockChart = ({
       seriesRef.current = candlestickSeries as any;
     } else {
       const lineSeries = chartRef.current.addSeries(LineSeries, {
-        color: "#F0B90B",
+        color: "#6AFF41",
         lineWidth: 2,
         crosshairMarkerVisible: true,
         crosshairMarkerRadius: 4,

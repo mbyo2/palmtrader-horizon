@@ -61,8 +61,11 @@ const DEFAULT_INDICATORS: IndicatorConfig = {
   bollinger: false, ichimoku: false, volume: true, rsi: false, macd: false, stoch: false, atr: false,
 };
 
-const UP = '#0ECB81';
+// Olymp Trade look: vivid brand green for up candles, red for down.
+// (Was Binance green #0ECB81 / gold #F0B90B line colours.)
+const UP = '#6AFF41';
 const DOWN = '#F6465D';
+const OT_AURORA = '#00FFC2';
 const fmt = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: v < 0.1 ? 6 : v < 10 ? 4 : 2, minimumFractionDigits: v < 0.1 ? 2 : 2 });
 
 interface ProChartProps {
@@ -133,15 +136,15 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
       height,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: dark ? '#848E9C' : '#2B3139',
+        textColor: dark ? '#777777' : '#2B3139',
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: dark ? '#1E2329' : '#EAECEF' },
-        horzLines: { color: dark ? '#1E2329' : '#EAECEF' },
+        vertLines: { color: dark ? '#1A1A1A' : '#EAECEF' },
+        horzLines: { color: dark ? '#1A1A1A' : '#EAECEF' },
       },
-      rightPriceScale: { borderColor: dark ? '#2B3139' : '#EAECEF' },
-      timeScale: { borderColor: dark ? '#2B3139' : '#EAECEF', timeVisible: tfDef.seconds < 86400, secondsVisible: false },
+      rightPriceScale: { borderColor: dark ? '#262626' : '#EAECEF' },
+      timeScale: { borderColor: dark ? '#262626' : '#EAECEF', timeVisible: tfDef.seconds < 86400, secondsVisible: false },
       crosshair: { mode: CrosshairMode.Normal },
     });
     chartRef.current = chart;
@@ -194,15 +197,15 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
       main = chart.addSeries(BarSeries, { upColor: UP, downColor: DOWN });
       main.setData(candleData);
     } else if (chartType === 'line') {
-      main = chart.addSeries(LineSeries, { color: '#F0B90B', lineWidth: 2 });
+      main = chart.addSeries(LineSeries, { color: UP, lineWidth: 2 });
       main.setData(display.map((c) => ({ time: c.time as Time, value: c.close })));
     } else if (chartType === 'area') {
-      main = chart.addSeries(AreaSeries, { lineColor: '#F0B90B', topColor: 'rgba(240,185,11,0.28)', bottomColor: 'rgba(240,185,11,0.02)', lineWidth: 2 });
+      main = chart.addSeries(AreaSeries, { lineColor: UP, topColor: 'rgba(106,255,65,0.28)', bottomColor: 'rgba(106,255,65,0.02)', lineWidth: 2 });
       main.setData(display.map((c) => ({ time: c.time as Time, value: c.close })));
     } else {
       main = chart.addSeries(BaselineSeries, {
         baseValue: { type: 'price', price: display[0].close },
-        topLineColor: UP, topFillColor1: 'rgba(14,203,129,0.28)', topFillColor2: 'rgba(14,203,129,0.02)',
+        topLineColor: UP, topFillColor1: 'rgba(106,255,65,0.28)', topFillColor2: 'rgba(106,255,65,0.02)',
         bottomLineColor: DOWN, bottomFillColor1: 'rgba(246,70,93,0.02)', bottomFillColor2: 'rgba(246,70,93,0.28)',
         lineWidth: 2,
       });
@@ -220,7 +223,7 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
       overlaySeriesRef.current.push(s);
     };
 
-    if (ind.sma) addLine(smaLine(candles, ind.smaPeriod), '#F0B90B', 1);
+    if (ind.sma) addLine(smaLine(candles, ind.smaPeriod), OT_AURORA, 1);
     if (ind.ema) addLine(emaLine(candles, ind.emaPeriod), '#B18CFF', 1);
     if (ind.vwap) addLine(vwap(candles), '#4FC3F7', 1, true);
     if (ind.bollinger) {
@@ -230,7 +233,7 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
     if (ind.ichimoku) {
       const i = ichimoku(candles);
       addLine(i.tenkan, '#0497D1'); addLine(i.kijun, '#B8336A');
-      addLine(i.senkouA, 'rgba(14,203,129,0.6)'); addLine(i.senkouB, 'rgba(246,70,93,0.6)');
+      addLine(i.senkouA, 'rgba(106,255,65,0.6)'); addLine(i.senkouB, 'rgba(246,70,93,0.6)');
       addLine(i.chikou, 'rgba(132,142,156,0.7)', 1, true);
     }
     if (ind.volume) {
@@ -240,12 +243,12 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
       chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.06, bottom: 0.18 } });
       vol.setData(candles.map((c) => ({
         time: c.time as Time, value: c.volume,
-        color: c.close >= c.open ? 'rgba(14,203,129,0.45)' : 'rgba(246,70,93,0.45)',
+        color: c.close >= c.open ? 'rgba(106,255,65,0.45)' : 'rgba(246,70,93,0.45)',
       })));
       overlaySeriesRef.current.push(vol);
       const vma = volumeMa(candles, 20);
       if (vma.length) {
-        const s = chart.addSeries(LineSeries, { priceScaleId: 'vol', color: 'rgba(240,185,11,0.8)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const s = chart.addSeries(LineSeries, { priceScaleId: 'vol', color: 'rgba(106,255,65,0.8)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         s.setData(vma.map((p) => ({ time: p.time as Time, value: p.value })));
         overlaySeriesRef.current.push(s);
       }
@@ -291,7 +294,7 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
         const m = macd(candles);
         addSub(HistogramSeries, m.hist.map((p) => ({ time: p.time as Time, value: p.value, color: p.color })));
         addSub(LineSeries, m.macd.map((p) => ({ time: p.time as Time, value: p.value })), { color: '#4FC3F7' });
-        addSub(LineSeries, m.signal.map((p) => ({ time: p.time as Time, value: p.value })), { color: '#F0B90B' });
+        addSub(LineSeries, m.signal.map((p) => ({ time: p.time as Time, value: p.value })), { color: OT_AURORA });
       } else if (key === 'stoch') {
         const s = stochastic(candles);
         addSub(LineSeries, s.k.map((p) => ({ time: p.time as Time, value: p.value })), { color: '#4FC3F7' });
@@ -407,8 +410,8 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
       const [a, b] = pts as { x: number; y: number }[];
       const key = d.id;
       if (d.type === 'hline' && a) {
-        els.push(<line key={key} x1={0} y1={a.y} x2={width} y2={a.y} stroke="#F0B90B" strokeWidth={1} strokeDasharray="5 4" />);
-        els.push(<text key={`${key}-t`} x={6} y={a.y - 4} fill="#F0B90B" fontSize={10}>{fmt(d.points[0].price)}</text>);
+        els.push(<line key={key} x1={0} y1={a.y} x2={width} y2={a.y} stroke={UP} strokeWidth={1} strokeDasharray="5 4" />);
+        els.push(<text key={`${key}-t`} x={6} y={a.y - 4} fill={UP} fontSize={10}>{fmt(d.points[0].price)}</text>);
       } else if (d.type === 'trend' && a && b) {
         els.push(<line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#4FC3F7" strokeWidth={1.5} />);
         els.push(<circle key={`${key}-a`} cx={a.x} cy={a.y} r={3} fill="#4FC3F7" />);
@@ -424,18 +427,18 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
         els.push(<rect key={key} x={Math.min(a.x, b.x)} y={Math.min(a.y, b.y)} width={Math.abs(b.x - a.x)} height={Math.abs(b.y - a.y)} fill="rgba(79,195,247,0.12)" stroke="#4FC3F7" strokeWidth={1} />);
       } else if (d.type === 'fib' && a && b) {
         const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-        els.push(<line key={`${key}-v`} x1={a.x} y1={a.y} x2={a.x} y2={b.y} stroke="#848E9C" strokeWidth={1} strokeDasharray="3 3" />);
+        els.push(<line key={`${key}-v`} x1={a.x} y1={a.y} x2={a.x} y2={b.y} stroke="#777777" strokeWidth={1} strokeDasharray="3 3" />);
         levels.forEach((lv) => {
           const y = a.y + (b.y - a.y) * lv;
           const price = d.points[0].price + (d.points[1].price - d.points[0].price) * lv;
-          els.push(<line key={`${key}-${lv}`} x1={Math.min(a.x, b.x)} y1={y} x2={Math.max(a.x, b.x)} y2={y} stroke="#F0B90B" strokeWidth={1} opacity={0.75} />);
-          els.push(<text key={`${key}-${lv}-t`} x={Math.min(a.x, b.x) + 4} y={y - 3} fill="#F0B90B" fontSize={10}>{(lv * 100).toFixed(1)}% · {fmt(price)}</text>);
+          els.push(<line key={`${key}-${lv}`} x1={Math.min(a.x, b.x)} y1={y} x2={Math.max(a.x, b.x)} y2={y} stroke={UP} strokeWidth={1} opacity={0.75} />);
+          els.push(<text key={`${key}-${lv}-t`} x={Math.min(a.x, b.x) + 4} y={y - 3} fill={UP} fontSize={10}>{(lv * 100).toFixed(1)}% · {fmt(price)}</text>);
         });
       } else if (d.type === 'text' && a) {
-        els.push(<circle key={`${key}-c`} cx={a.x} cy={a.y} r={3} fill="#F0B90B" />);
+        els.push(<circle key={`${key}-c`} cx={a.x} cy={a.y} r={3} fill={UP} />);
         els.push(<text key={key} x={a.x + 6} y={a.y + 3} fill={dark ? '#EAECEF' : '#1E2329'} fontSize={11}>{d.text}</text>);
       } else if (a) {
-        els.push(<circle key={key} cx={a.x} cy={a.y} r={4} fill="#F0B90B" />);
+        els.push(<circle key={key} cx={a.x} cy={a.y} r={4} fill={UP} />);
       }
     }
     void chart;
@@ -522,7 +525,7 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
             ] as [keyof IndicatorConfig, string][]).map(([key, label]) => (
               <label key={key} className="flex items-center justify-between gap-2 text-xs cursor-pointer">
                 <span>{label}</span>
-                <input type="checkbox" checked={!!ind[key]} onChange={(e) => setInd((s) => ({ ...s, [key]: e.target.checked }))} className="accent-[#F0B90B]" />
+                <input type="checkbox" checked={!!ind[key]} onChange={(e) => setInd((s) => ({ ...s, [key]: e.target.checked }))} className="accent-[#6AFF41]" />
               </label>
             ))}
             <div className="flex items-center gap-2 pt-1">
@@ -574,11 +577,11 @@ export const ProChart: React.FC<ProChartProps> = ({ instrument, height = 460, on
             <span>H <span className="text-foreground">{fmt(legend.high)}</span></span>
             <span>L <span className="text-foreground">{fmt(legend.low)}</span></span>
             <span>C <span className="text-foreground">{fmt(legend.close)}</span></span>
-            <span className={legendChange >= 0 ? 'text-[#0ECB81]' : 'text-[#F6465D]'}>{legendChange >= 0 ? '+' : ''}{legendChange.toFixed(2)}%</span>
+            <span className={legendChange >= 0 ? 'text-[#6AFF41]' : 'text-[#F6465D]'}>{legendChange >= 0 ? '+' : ''}{legendChange.toFixed(2)}%</span>
             <span>Vol <span className="text-foreground">{Math.round(legend.volume).toLocaleString()}</span></span>
           </>
         )}
-        {pending && <span className="text-[#F0B90B]">Click a second point to finish the drawing</span>}
+        {pending && <span className="text-[#6AFF41]">Click a second point to finish the drawing</span>}
       </div>
 
       {/* Chart + drawings overlay */}

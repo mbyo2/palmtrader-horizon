@@ -127,7 +127,7 @@ export function macd(c: CandleLike[], fast = 12, slow = 26, signal = 9): { macd:
   for (let i = 0; i < c.length; i++) {
     if (line[i] !== null && sig[i] !== null) {
       const v = (line[i] as number) - (sig[i] as number);
-      hist.push({ time: c[i].time, value: v, color: v >= 0 ? 'rgba(14,203,129,0.55)' : 'rgba(246,70,93,0.55)' });
+      hist.push({ time: c[i].time, value: v, color: v >= 0 ? 'rgba(106,255,65,0.55)' : 'rgba(246,70,93,0.55)' });
     }
   }
   return { macd: toPoints(c, line), signal: toPoints(c, sig), hist };

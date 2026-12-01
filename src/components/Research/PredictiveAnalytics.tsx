@@ -188,8 +188,8 @@ const PredictiveAnalytics: React.FC<{ symbol: string; currentPrice?: number }> =
               <Area 
                 type="monotone" 
                 dataKey="actual" 
-                fill="#F0B90B" 
-                stroke="#F0B90B" 
+                fill="#6AFF41" 
+                stroke="#6AFF41" 
                 name="Actual" 
               />
               <Line 
@@ -202,7 +202,7 @@ const PredictiveAnalytics: React.FC<{ symbol: string; currentPrice?: number }> =
                 type="monotone" 
                 dataKey="low" 
                 stackId="1" 
-                fill="#0ECB81" 
+                fill="#6AFF41" 
                 stroke="none" 
                 name="Low Range" 
               />

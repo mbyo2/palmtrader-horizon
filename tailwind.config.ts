@@ -68,7 +68,10 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Capsula", "sans-serif"],
+        // Olymp Trade platform font is Roboto (geometric neo-grotesque);
+        // Capsula kept as fallback. Nacelle (the brand font) is commercial
+        // and not bundled — Roboto is the documented platform font.
+        sans: ["Roboto", "Capsula", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

@@ -62,9 +62,9 @@ export const DepthChart: React.FC<{ pairId: string }> = ({ pairId }) => {
         ) : (
           <>
             <svg viewBox={`0 0 ${geom.W} ${geom.H}`} className="w-full" role="img" aria-label="Market depth chart">
-              <path d={geom.bidsArea} fill="rgba(14,203,129,0.15)" />
+              <path d={geom.bidsArea} fill="rgba(106,255,65,0.15)" />
               <path d={geom.asksArea} fill="rgba(246,70,93,0.15)" />
-              <path d={geom.bidsLine} fill="none" stroke="#0ECB81" strokeWidth={1.5} />
+              <path d={geom.bidsLine} fill="none" stroke="#6AFF41" strokeWidth={1.5} />
               <path d={geom.asksLine} fill="none" stroke="#F6465D" strokeWidth={1.5} />
               <line x1={geom.X(geom.mid)} y1={4} x2={geom.X(geom.mid)} y2={geom.H - 14} stroke="#848E9C" strokeDasharray="3 3" strokeWidth={1} />
               <text x={geom.X(geom.mid)} y={geom.H - 2} fill="#848E9C" fontSize={9} textAnchor="middle">
@@ -72,7 +72,7 @@ export const DepthChart: React.FC<{ pairId: string }> = ({ pairId }) => {
               </text>
             </svg>
             <div className="flex justify-between text-[11px] text-muted-foreground mt-1">
-              <span>Bids depth <span className="text-[#0ECB81]">{geom.bidTotal.toFixed(3)}</span></span>
+              <span>Bids depth <span className="text-[#6AFF41]">{geom.bidTotal.toFixed(3)}</span></span>
               <span>Asks depth <span className="text-[#F6465D]">{geom.askTotal.toFixed(3)}</span></span>
             </div>
           </>

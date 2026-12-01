@@ -7,8 +7,8 @@ import { MarkC } from "./palmcacia-marks";
  * this is the only file that chooses the variant.
  *
  * The mark inherits its colour from `color` (currentColor), so place it
- * on the Binance-yellow tile with a dark foreground, or use
- * `text-primary` on dark surfaces for the yellow mark.
+ * on the vivid-green tile with a black foreground, or use
+ * `text-primary` on dark surfaces for the green mark.
  */
 interface PalmcaciaLogoProps {
   className?: string;

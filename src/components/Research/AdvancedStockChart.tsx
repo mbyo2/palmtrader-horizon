@@ -77,9 +77,9 @@ export function AdvancedStockChart({ symbol, data, compact = false }: AdvancedSt
 
   const isDarkMode = document.documentElement.classList.contains("dark");
   const colors = {
-    primary: "#F0B90B",
+    primary: "#6AFF41",
     secondary: "#848E9C",
-    positive: "#0ECB81",
+    positive: "#6AFF41",
     negative: "#F6465D",
     background: isDarkMode ? "#181A20" : "#F8F9FA",
     grid: isDarkMode ? "#2B3139" : "#EAECEF",

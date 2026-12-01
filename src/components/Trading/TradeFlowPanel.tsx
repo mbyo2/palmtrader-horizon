@@ -399,7 +399,7 @@ export default function TradeFlowPanel({ symbol, assetName, assetClass }: TradeF
         <CardContent className="pt-6">
           {result.ok ? (
             <div className="flex flex-col items-center text-center space-y-4 py-4">
-              <CheckCircle2 className="h-16 w-16 text-green-500" />
+              <CheckCircle2 className="h-16 w-16 text-primary" />
               <div>
                 <h3 className="text-xl font-bold">
                   {result.side === "buy" ? "Bought" : "Sold"} {fmtQty(result.quantity ?? 0, assetClass)} {resolved.base}
@@ -476,7 +476,7 @@ export default function TradeFlowPanel({ symbol, assetName, assetClass }: TradeF
           <div className="flex items-center justify-center">
             <div
               className={`flex items-center gap-2 px-5 py-2 rounded-full ${
-                side === "buy" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"
+                side === "buy" ? "bg-primary/10 text-primary" : "bg-red-500/10 text-red-600"
               }`}
             >
               {side === "buy" ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
@@ -535,7 +535,7 @@ export default function TradeFlowPanel({ symbol, assetName, assetClass }: TradeF
             <Button
               className={`w-full h-12 text-base font-semibold ${
                 side === "buy"
-                  ? "bg-green-500 hover:bg-green-600 text-white"
+                  ? "bg-primary hover:bg-primary/90 text-primary-foreground"
                   : "bg-red-500 hover:bg-red-600 text-white"
               }`}
               disabled={submitting}
@@ -595,7 +595,7 @@ export default function TradeFlowPanel({ symbol, assetName, assetClass }: TradeF
             <span className="text-xl font-bold">
               {price ? fmtMoney(price, currencySymbol) : "—"}
               {quote?.change24h != null && (
-                <span className={`ml-2 text-sm font-medium ${quote.change24h >= 0 ? "text-green-500" : "text-red-500"}`}>
+                <span className={`ml-2 text-sm font-medium ${quote.change24h >= 0 ? "text-primary" : "text-red-500"}`}>
                   {quote.change24h >= 0 ? "+" : ""}{quote.change24h.toFixed(2)}%
                 </span>
               )}
@@ -607,7 +607,7 @@ export default function TradeFlowPanel({ symbol, assetName, assetClass }: TradeF
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant={side === "buy" ? "default" : "outline"}
-            className={side === "buy" ? "bg-green-500 hover:bg-green-600 text-white h-11" : "h-11"}
+            className={side === "buy" ? "bg-primary hover:bg-primary/90 text-primary-foreground h-11" : "h-11"}
             onClick={() => setSide("buy")}
           >
             <TrendingUp className="mr-2 h-4 w-4" /> Buy

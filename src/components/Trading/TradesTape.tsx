@@ -77,7 +77,7 @@ export const TradesTape: React.FC<{ pairId: string }> = ({ pairId }) => {
             </div>
             {prints.map((p) => (
               <div key={p.id} className="grid grid-cols-3 text-xs tabular-nums">
-                <span className={cn(p.up ? 'text-[#0ECB81]' : 'text-[#F6465D]')}>
+                <span className={cn(p.up ? 'text-[#6AFF41]' : 'text-[#F6465D]')}>
                   {p.price.toLocaleString(undefined, { maximumFractionDigits: p.price < 1 ? 6 : 2 })}
                 </span>
                 <span className="text-right">{p.size !== null ? p.size.toFixed(4) : '—'}</span>

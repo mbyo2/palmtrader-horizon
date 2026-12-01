@@ -3,32 +3,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design language — Olymp Trade look (CEO order 2026-11-30, restyle
+   2026-12-01). Reference: Olymptrade brand style guide (kingfin.com):
+   solid black #000000 dominant background, vivid green #6AFF41 accent,
+   clean white text, discreet grey #777777, matte blocks #0E0E0E/#171717,
+   aurora gradient #00FFC2 → #42FF00 on accent buttons and spotlighted
+   words, Roboto (the platform font) with rounded "stress-free" corners.
+   Brand green is ~4% of the palette — used sparingly, on actions and
+   accents only. This is a LOOK restyle: nothing about how PalmCacia
+   trades changes (no binary-options / countdown mechanics, Alpaca
+   Sandbox execution stays as-is). */
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 213 15% 14%;
-    --card: 0 0% 100%;
-    --card-foreground: 213 15% 14%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 96%;
+    --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
-    --popover-foreground: 213 15% 14%;
-    --primary: 46 91% 49%;
-    --primary-foreground: 210 21% 5.5%;
-    --secondary: 216 13% 93%;
-    --secondary-foreground: 213 15% 14%;
-    --muted: 210 17% 98%;
-    --muted-foreground: 218 11% 49%;
-    --accent: 210 17% 98%;
-    --accent-foreground: 213 15% 14%;
-    --destructive: 352 91% 62%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 106 100% 63%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 47%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 84% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 216 13% 93%;
-    --input: 216 13% 93%;
-    --ring: 46 91% 49%;
-    --radius: 0.5rem;
-    --success: 157 87% 43%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 106 100% 40%;
+    --radius: 0.75rem;
+    --success: 106 90% 40%;
     --success-foreground: 0 0% 100%;
-    --gain: 157 87% 43%;
-    --loss: 352 91% 62%;
+    --gain: 106 90% 40%;
+    --loss: 0 84% 55%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
     --info: 210 90% 55%;
@@ -36,29 +46,29 @@
   }
 
   .dark {
-    --background: 210 21% 5.5%;
-    --foreground: 216 13% 93%;
-    --card: 225 14% 11%;
-    --card-foreground: 216 13% 93%;
-    --popover: 213 15% 14%;
-    --popover-foreground: 216 13% 93%;
-    --primary: 46 91% 49%;
-    --primary-foreground: 210 21% 5.5%;
-    --secondary: 214 14% 20%;
-    --secondary-foreground: 216 13% 93%;
-    --muted: 213 15% 14%;
-    --muted-foreground: 215 11% 57%;
-    --accent: 213 15% 14%;
-    --accent-foreground: 216 13% 93%;
-    --destructive: 352 91% 62%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 5.5%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 106 100% 63%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 9%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 9%;
+    --muted-foreground: 0 0% 47%;
+    --accent: 0 0% 9%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 14% 20%;
-    --input: 214 14% 20%;
-    --ring: 46 91% 49%;
-    --success: 157 87% 43%;
-    --success-foreground: 0 0% 100%;
-    --gain: 157 87% 43%;
-    --loss: 352 91% 62%;
+    --border: 0 0% 12%;
+    --input: 0 0% 12%;
+    --ring: 106 100% 63%;
+    --success: 106 100% 63%;
+    --success-foreground: 0 0% 0%;
+    --gain: 106 100% 63%;
+    --loss: 0 84% 60%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
     --info: 210 90% 55%;
@@ -105,9 +115,28 @@
   }
 }
 
-/* Design language (2026-11-23 rebuild): flat surfaces, no gradients, no
-   glow, no glass. These legacy utility names are kept so existing markup
-   keeps working, but they now resolve to the flat professional treatment. */
+/* Olymp Trade aurora accent — the brand guide reserves the aurora
+   gradient (#00FFC2 → #42FF00) for accent buttons and spotlighted words.
+   Used sparingly: the hero primary CTA and headline spotlight only. */
+.aurora-gradient {
+  background: linear-gradient(135deg, #00ffc2 0%, #42ff00 100%);
+  color: #000;
+}
+
+.aurora-gradient:hover {
+  filter: brightness(1.08);
+}
+
+.aurora-text {
+  background: linear-gradient(90deg, #00ffc2, #42ff00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Design language: flat matte surfaces, hairline borders, no glow, no
+   glass. These legacy utility names are kept so existing markup keeps
+   working, but they now resolve to the flat professional treatment. */
 .gradient-text {
   @apply text-foreground;
 }
