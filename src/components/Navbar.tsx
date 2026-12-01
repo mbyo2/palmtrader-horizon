@@ -20,8 +20,17 @@ import { ConnectionStatusIndicator } from "@/components/Trading/ConnectionStatus
 import { Menu, Star, Settings, LogOut, User, Wallet } from "lucide-react";
 
 const Navbar = () => {
-  const { user, signOut, accountDetails } = useAuth();
+  const { user, session, signOut, accountDetails } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // NAVBAR-GATE FIX (2026-12-01): `useAuth` always exposes a user — the
+  // real session user, or the synthetic demo user when there is no session
+  // (demo backend, f5e9637) — so gating on `!!user` rendered the signed-in
+  // shell (app nav, demo-user avatar "D") on the public landing. Gate on
+  // the LIVE session instead, same as the landing gate in Index.tsx. The
+  // signed-in shell appears only with a real session; visitors (and demo
+  // explorers) get the public navbar.
+  const isLoggedIn = !!session;
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background">
@@ -35,13 +44,15 @@ const Navbar = () => {
               <h1 className="text-lg sm:text-2xl font-bold text-foreground">Palm<span className="text-primary">Cacia</span></h1>
             </Link>
             
-            <div className="hidden lg:block ml-8">
-              <NavigationLinks onItemClick={() => {}} />
-            </div>
+            {isLoggedIn && (
+              <div className="hidden lg:block ml-8">
+                <NavigationLinks onItemClick={() => {}} />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            {user ? (
+            {isLoggedIn ? (
               <>
                 <div className="hidden sm:flex items-center gap-2">
                   <ConnectionStatusIndicator />
@@ -115,9 +126,14 @@ const Navbar = () => {
                 </DropdownMenu>
               </>
             ) : (
+              // Public navbar (no live session): wordmark, Sign in, and the
+              // single CTA only — no app nav, no avatar. ThemeToggle is
+              // kept from sm up; at 390px it would crowd Sign in + CTA out.
               <div className="flex items-center gap-1 sm:gap-3">
-                <ThemeToggle />
-                <Button variant="ghost" size="sm" asChild className="hover:bg-accent hidden sm:inline-flex">
+                <div className="hidden sm:block">
+                  <ThemeToggle />
+                </div>
+                <Button variant="ghost" size="sm" asChild className="hover:bg-accent">
                   <Link to="/auth">Sign In</Link>
                 </Button>
                 <Button size="sm" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm px-3 sm:px-4">
@@ -126,16 +142,18 @@ const Navbar = () => {
               </div>
             )}
 
-            <div className="lg:hidden">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="hover:bg-accent ml-1"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </div>
+            {isLoggedIn && (
+              <div className="lg:hidden">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="hover:bg-accent ml-1"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

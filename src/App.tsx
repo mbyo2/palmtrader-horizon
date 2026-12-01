@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
-import { AuthProvider } from '@/hooks/useAuth';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { ThemeProvider } from "next-themes";
 import Navbar from '@/components/Navbar';
 import MobileTabBar from '@/components/Navigation/MobileTabBar';
@@ -66,9 +66,15 @@ const queryClient = new QueryClient({
 function AppContent() {
   const { handleRefresh } = usePullToRefresh();
   const isMobile = useIsMobile();
+  const { session } = useAuth();
 
+  // NAVBAR-GATE FIX (2026-12-01): the bottom tab bar is signed-in shell
+  // chrome — it renders app nav (Home/Markets/Trade/Portfolio/Wallet) on
+  // every page, including the public landing, at mobile widths. Show it
+  // only with a real live session, same gate as the Navbar; the pb-16
+  // spacer that makes room for it goes with it.
   const content = (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-300 pb-16 lg:pb-0">
+    <div className={`min-h-screen bg-background text-foreground transition-colors duration-300 ${session ? "pb-16 lg:pb-0" : ""}`}>
       <Navbar />
       <main className="flex-1" id="main">
         <Routes>
@@ -109,7 +115,7 @@ function AppContent() {
         </Routes>
       </main>
       <Footer />
-      <MobileTabBar />
+      {session && <MobileTabBar />}
       <Toaster />
       {/* Sonner toaster: most of the app (incl. all trading surfaces) reports
           through `toast` from "sonner". It was never mounted, so every one of
