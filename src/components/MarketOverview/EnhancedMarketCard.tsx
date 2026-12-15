@@ -22,9 +22,10 @@ interface EnhancedMarketCardProps {
 const EnhancedMarketCard = memo(({ market }: EnhancedMarketCardProps) => {
   const { priceData, isConnected, isRealTime } = useEnhancedMarketPrice(market.symbol);
 
-  const currentValue = priceData ? `$${priceData.price.toFixed(2)}` : market.value;
+  const seeded = parseFloat(market.value.replace(/[^0-9.]/g, '')) > 0 ? market.value : null;
+  const currentValue = priceData ? `$${priceData.price.toFixed(2)}` : (seeded ?? '—');
   const changeValue = priceData?.change || 0;
-  const changeText = priceData ? `${changeValue >= 0 ? '+' : ''}${changeValue.toFixed(2)}%` : market.change;
+  const changeText = priceData ? `${changeValue >= 0 ? '+' : ''}${changeValue.toFixed(2)}%` : (seeded ? market.change : '');
   const up = changeText.startsWith("+");
 
   return (

@@ -73,11 +73,12 @@ const EnhancedOptionsTrading = () => {
 
       if (error) throw error;
 
-      // Calculate current values and P&L (mock calculation)
+      // No live options mark is connected: show premium paid as the
+      // value and zero P&L rather than inventing a gain.
       const enhancedPositions = data?.map(position => ({
         ...position,
-        current_value: position.premium_per_contract * position.contracts * 1.1, // Mock current value
-        pnl: (position.premium_per_contract * position.contracts * 1.1) - (position.premium_per_contract * position.contracts)
+        current_value: position.premium_per_contract * position.contracts,
+        pnl: 0
       })) || [];
 
       setPositions(enhancedPositions);
@@ -88,14 +89,9 @@ const EnhancedOptionsTrading = () => {
 
   const loadOptionChain = () => {
     if (isDemoSync()) { setOptionChain(DemoOptions.chainFor(symbol.toUpperCase())); return; }
-    // Fallback chain centred on round strikes when no live feed is connected
-    const mockChain: OptionChain[] = [
-      { strike: 150, callBid: 8.50, callAsk: 8.80, callVolume: 1250, putBid: 2.10, putAsk: 2.30, putVolume: 890, expiry: "2024-03-15" },
-      { strike: 155, callBid: 5.20, callAsk: 5.50, callVolume: 2100, putBid: 4.80, putAsk: 5.10, putVolume: 1450, expiry: "2024-03-15" },
-      { strike: 160, callBid: 2.90, callAsk: 3.20, callVolume: 1890, putBid: 8.10, putAsk: 8.40, putVolume: 1120, expiry: "2024-03-15" },
-      { strike: 165, callBid: 1.40, callAsk: 1.70, callVolume: 1340, putBid: 12.50, putAsk: 12.80, putVolume: 780, expiry: "2024-03-15" },
-    ];
-    setOptionChain(mockChain);
+    // No live options feed is connected for signed-in users — an empty
+    // chain is honest; a fabricated one is not.
+    setOptionChain([]);
   };
 
   const calculateMaxLoss = () => {
@@ -182,36 +178,14 @@ const EnhancedOptionsTrading = () => {
         await loadOptionPositions();
         return;
       }
-      const { error } = await supabase.from("options_trades").insert({
-        user_id: user.id,
-        symbol: symbol.toUpperCase(),
-        option_type: optionType,
-        strike_price: parseFloat(strikePrice),
-        expiration_date: expirationDate,
-        contracts: parseInt(contracts),
-        premium_per_contract: parseFloat(premium),
-        total_premium: parseFloat(premium) * parseInt(contracts),
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Options Order Placed",
-        description: `${optionType} option order for ${symbol} placed successfully`,
-      });
-
-      // Reset form and reload positions
-      setStrikePrice("");
-      setExpirationDate("");
-      setContracts("1");
-      setPremium("");
-      await loadOptionPositions();
-
+      // Options are not connected to a venue (Alpaca Sandbox) yet.
+      // Refuse honestly instead of recording a fill that never happened.
+      throw new Error("Options trading is not available on your account yet — no venue is connected. US stocks and crypto trade on Alpaca Sandbox.");
     } catch (error) {
       console.error("Error placing options order:", error);
       toast({
         title: "Error",
-        description: "Failed to place options order",
+        description: error instanceof Error ? error.message : "Failed to place options order",
         variant: "destructive"
       });
     } finally {

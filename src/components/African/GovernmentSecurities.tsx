@@ -144,7 +144,7 @@ const GovernmentSecurities = () => {
         await new Promise(resolve => setTimeout(resolve, 2000));
 
         toast.success(
-          `Investment of ${CurrencyService.formatCurrency(amount, 'ZMW')} in ${selectedSecurity.name} processed successfully!`
+          `Simulated investment recorded: ${CurrencyService.formatCurrency(amount, 'ZMW')} in ${selectedSecurity.name}. This is a simulation — no real security was purchased.`
         );
         
         setSelectedSecurity(null);

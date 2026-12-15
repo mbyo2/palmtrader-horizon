@@ -16,6 +16,12 @@ const AfricanMarkets = () => {
           <p className="text-muted-foreground">
             Access local African markets, government securities, and mobile money services
           </p>
+          <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+            Simulated market: Zambian (LuSE) and other African markets on PalmCacia are
+            simulated at this stage — a LuSE partnership is in talks and has not been
+            signed. Prices and yields shown here are illustrative, and no real
+            securities are bought or sold.
+          </p>
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">

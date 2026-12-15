@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isDemo, isDemoSync } from '@/services/demo/DemoBackend';
 import { DemoConvert } from '@/services/demo/demoExchange';
 import { crossRate } from '@/services/demo/demoMarket';
+import { fetchQuote } from '@/services/PriceService';
 
 export interface ConvertQuote {
   fromCurrency: string;
@@ -30,24 +31,22 @@ export class ConvertService {
   private static readonly FEE_PERCENTAGE = 0.001; // 0.1% fee
   private static readonly QUOTE_VALIDITY_SECONDS = 10;
 
-  // Simulated exchange rates (in production, fetch from real API)
-  private static readonly BASE_RATES: Record<string, number> = {
-    'BTC': 65000,
-    'ETH': 3500,
-    'SOL': 150,
-    'XRP': 0.55,
-    'ADA': 0.45,
-    'DOT': 7.5,
-    'DOGE': 0.12,
-    'USDT': 1,
-    'USDC': 1,
-    'USD': 1
-  };
+  // Supported currencies only — rates always come from the real price
+  // pipeline (PriceService/CoinGecko), never hardcoded numbers.
+  private static readonly SUPPORTED = ['BTC','ETH','SOL','XRP','ADA','DOT','DOGE','USDT','USDC','USD'];
+
+  private static async usdPrice(currency: string): Promise<number> {
+    if (currency === 'USD') return 1;
+    const q = await fetchQuote(currency, 'crypto');
+    if (q.unavailable || !q.price || q.price <= 0) {
+      throw new Error(`No live price available for ${currency} right now`);
+    }
+    return q.price;
+  }
 
   static async getQuote(fromCurrency: string, toCurrency: string, fromAmount: number): Promise<ConvertQuote> {
     if (await isDemo()) return DemoConvert.getQuote(fromCurrency, toCurrency, fromAmount);
-    const fromRate = this.BASE_RATES[fromCurrency] || 1;
-    const toRate = this.BASE_RATES[toCurrency] || 1;
+    const [fromRate, toRate] = await Promise.all([this.usdPrice(fromCurrency), this.usdPrice(toCurrency)]);
     
     const rate = fromRate / toRate;
     const fee = fromAmount * this.FEE_PERCENTAGE;
@@ -74,31 +73,12 @@ export class ConvertService {
     toCurrency: string,
     fromAmount: number
   ): Promise<{ success: boolean; toAmount?: number; error?: string }> {
+    void userId; void fromCurrency; void toCurrency; void fromAmount;
     if (await isDemo()) return DemoConvert.executeConvert(userId, fromCurrency, toCurrency, fromAmount);
-    try {
-      const quote = await this.getQuote(fromCurrency, toCurrency, fromAmount);
-
-      const { data, error } = await supabase
-        .from('convert_history')
-        .insert({
-          user_id: userId,
-          from_currency: fromCurrency,
-          to_currency: toCurrency,
-          from_amount: fromAmount,
-          to_amount: quote.toAmount,
-          rate: quote.rate,
-          fee: quote.fee,
-          status: 'completed'
-        })
-        .select('id')
-        .single();
-
-      if (error) throw error;
-
-      return { success: true, toAmount: quote.toAmount };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Conversion failed' };
-    }
+    // No venue settles a convert for signed-in users yet (Alpaca Sandbox
+    // spot pairs are the real route). Refuse honestly instead of writing
+    // a fake 'completed' history row with no balance movement.
+    return { success: false, error: 'Convert is not available on your account yet — use Spot trading (Alpaca Sandbox pairs) to trade crypto.' };
   }
 
   static async getHistory(userId: string, limit: number = 50): Promise<ConvertHistory[]> {
@@ -123,15 +103,15 @@ export class ConvertService {
   }
 
   static getSupportedCurrencies(): string[] {
-    const base = Object.keys(this.BASE_RATES);
+    const base = [...this.SUPPORTED];
     // Demo mode adds ZMW (and the live cross-rate engine behind it).
     return isDemoSync() ? [...base, 'ZMW'] : base;
   }
 
   static getRate(fromCurrency: string, toCurrency: string): number {
+    // Synchronous rate exists only in demo mode; signed-in quotes are
+    // async via getQuote() (real prices). 0 = no rate, never invented.
     if (isDemoSync()) return crossRate(fromCurrency, toCurrency);
-    const fromRate = this.BASE_RATES[fromCurrency] || 1;
-    const toRate = this.BASE_RATES[toCurrency] || 1;
-    return fromRate / toRate;
+    return 0;
   }
 }

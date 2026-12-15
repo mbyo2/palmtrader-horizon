@@ -40,6 +40,11 @@ const Exchange = () => {
   return (
     <div className="container mx-auto px-4 py-6">
       <Helmet><title>Exchange — PalmCacia</title><meta name="description" content="PalmCacia's exchange: spot crypto trading with order book, market, limit and stop orders." /><link rel="canonical" href={`${window.location.origin}/exchange`} /></Helmet>
+      <p className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        Venue notice: Spot USD pairs execute on Alpaca Sandbox (paper). P2P, Futures,
+        Earn, Launchpad and Copy Trade run on the PalmCacia simulated market — no real
+        assets move there.
+      </p>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="overflow-x-auto pb-2">
           <TabsList className="inline-flex w-auto min-w-full md:w-full">

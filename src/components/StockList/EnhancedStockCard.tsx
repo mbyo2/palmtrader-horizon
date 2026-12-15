@@ -31,7 +31,8 @@ const EnhancedStockCard = memo(({ stock }: EnhancedStockCardProps) => {
 
   // Memoize expensive calculations
   const memoizedPriceData = useMemo(() => {
-    const currentPrice = priceData?.price?.toFixed(2) || stock.price;
+    const seeded = parseFloat(stock.price) > 0 ? stock.price : null;
+    const currentPrice = priceData?.price?.toFixed(2) || seeded;
     const rawChangePercent = priceData?.change?.toFixed(2) || parseFloat(stock.change.replace(/[+%]/g, '')) || 0;
     const changePercentNum = typeof rawChangePercent === 'string' ? parseFloat(rawChangePercent) : rawChangePercent;
     const changeText = `${changePercentNum >= 0 ? '+' : ''}${changePercentNum.toFixed(2)}%`;
@@ -102,7 +103,7 @@ const EnhancedStockCard = memo(({ stock }: EnhancedStockCardProps) => {
           </div>
           <div className="text-right ml-2 sm:ml-4">
             <p className={`font-bold text-sm sm:text-base text-foreground transition-colors duration-300 ${priceColorClass}`}>
-              ${memoizedPriceData.currentPrice}
+              {memoizedPriceData.currentPrice ? `$${memoizedPriceData.currentPrice}` : '—'}
             </p>
             <span className={`text-xs sm:text-sm ${changeColorClass}`}>
               {memoizedPriceData.changeText}
@@ -126,7 +127,7 @@ const EnhancedStockCard = memo(({ stock }: EnhancedStockCardProps) => {
         onClose={() => setShowQuickTrade(false)}
         symbol={stock.symbol}
         companyName={stock.name}
-        currentPrice={parseFloat(memoizedPriceData.currentPrice)}
+        currentPrice={memoizedPriceData.currentPrice ? parseFloat(memoizedPriceData.currentPrice) : 0}
       />
     </>
   );

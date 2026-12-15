@@ -271,8 +271,20 @@ export class SpotTradingService {
       ? orderBook.asks[0]?.price 
       : orderBook.bids[0]?.price;
 
-    // If no orders in book, use a simulated price
-    const executionPrice = bestPrice || 100;
+    // No book price: mark the simulated fill at the real market quote
+    // for the base asset. If no real quote exists, leave the order open
+    // rather than filling at an invented price.
+    let executionPrice = bestPrice;
+    if (!executionPrice) {
+      const pair = await this.getPairById(pairId);
+      const base = pair?.base_currency;
+      if (base) {
+        const { fetchQuote } = await import('@/services/PriceService');
+        const q = await fetchQuote(base, 'crypto');
+        if (!q.unavailable && q.price && q.price > 0) executionPrice = q.price;
+      }
+    }
+    if (!executionPrice) return;
 
     await supabase
       .from('spot_orders')

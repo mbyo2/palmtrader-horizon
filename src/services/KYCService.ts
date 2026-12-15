@@ -68,8 +68,8 @@ export class KYCService {
 
       if (docError) throw docError;
 
-      // Trigger automated verification
-      await this.processDocumentVerification(document.id, uploadData.path);
+      // House KYC is human-reviewed: the document stays pending until a
+      // reviewer decides. No automated/random approval here.
 
       return { success: true, documentId: document.id };
     } catch (error) {
@@ -90,124 +90,8 @@ export class KYCService {
     return allowedTypes.includes(file.type);
   }
 
-  private static async processDocumentVerification(documentId: string, filePath: string) {
-    try {
-      // Simulate automated document verification (OCR, AI analysis)
-      await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Mock verification result (85% success rate)
-      const isVerified = Math.random() > 0.15;
-      const status = isVerified ? "approved" : "rejected";
-      const rejectionReason = !isVerified ? "Document quality insufficient or information unclear" : null;
 
-      await supabase
-        .from("kyc_documents")
-        .update({
-          verification_status: status,
-          rejection_reason: rejectionReason,
-          verified_at: isVerified ? new Date().toISOString() : null
-        })
-        .eq("id", documentId);
-
-      // Update overall KYC status if document approved
-      if (isVerified) {
-        await this.updateKYCVerificationStatus(documentId);
-      }
-    } catch (error) {
-      console.error("Document verification error:", error);
-    }
-  }
-
-  private static async updateKYCVerificationStatus(documentId: string) {
-    try {
-      // Get document details
-      const { data: document } = await supabase
-        .from("kyc_documents")
-        .select("user_id, document_type")
-        .eq("id", documentId)
-        .single();
-
-      if (!document) return;
-
-      // Get all approved documents for user
-      const { data: approvedDocs } = await supabase
-        .from("kyc_documents")
-        .select("document_type")
-        .eq("user_id", document.user_id)
-        .eq("verification_status", "approved");
-
-      const docTypes = new Set(approvedDocs?.map(d => d.document_type) || []);
-
-      // Determine verification level based on approved documents
-      let verificationLevel: KYCVerification["verification_level"] = "none";
-      let identityVerified = false;
-      let addressVerified = false;
-
-      if (docTypes.has("passport") || docTypes.has("drivers_license") || docTypes.has("national_id")) {
-        identityVerified = true;
-        verificationLevel = "basic";
-      }
-
-      if (docTypes.has("proof_of_address") || docTypes.has("utility_bill") || docTypes.has("bank_statement")) {
-        addressVerified = true;
-        if (identityVerified) verificationLevel = "enhanced";
-      }
-
-      if (identityVerified && addressVerified && docTypes.size >= 3) {
-        verificationLevel = "premium";
-      }
-
-      // Update or create KYC verification record
-      await supabase
-        .from("kyc_verifications")
-        .upsert({
-          user_id: document.user_id,
-          verification_level: verificationLevel,
-          identity_verified: identityVerified,
-          address_verified: addressVerified,
-          last_verification_date: new Date().toISOString()
-        });
-
-      // Trigger compliance checks
-      await this.runComplianceChecks(document.user_id);
-    } catch (error) {
-      console.error("KYC status update error:", error);
-    }
-  }
-
-  private static async runComplianceChecks(userId: string) {
-    try {
-      // Simulate AML, sanctions, and PEP checks
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      const riskScore = Math.floor(Math.random() * 30); // Most users are low risk
-      const amlStatus = riskScore > 20 ? "flagged" : "clear";
-      const sanctionsCheck = riskScore < 25; // 95% pass sanctions
-      const pepCheck = riskScore < 28; // 90% pass PEP check
-
-      await supabase
-        .from("kyc_verifications")
-        .update({
-          risk_score: riskScore,
-          aml_status: amlStatus,
-          sanctions_check: sanctionsCheck,
-          pep_check: pepCheck
-        })
-        .eq("user_id", userId);
-
-      // Create compliance event if flagged
-      if (amlStatus === "flagged" || !sanctionsCheck || !pepCheck) {
-        await supabase.from("compliance_events").insert({
-          user_id: userId,
-          event_type: "aml_check",
-          event_data: { risk_score: riskScore, sanctions_check: sanctionsCheck, pep_check: pepCheck },
-          risk_level: riskScore > 25 ? "high" : "medium"
-        });
-      }
-    } catch (error) {
-      console.error("Compliance check error:", error);
-    }
-  }
 
   // Get user's KYC status
   static async getKYCStatus(userId: string): Promise<KYCVerification | null> {
@@ -245,27 +129,10 @@ export class KYCService {
 
   // Verify phone number
   static async verifyPhoneNumber(userId: string, phoneNumber: string): Promise<{ success: boolean; error?: string }> {
-    try {
-      // Simulate SMS verification
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock verification (90% success rate)
-      const success = Math.random() > 0.1;
-      
-      if (success) {
-        await supabase
-          .from("kyc_verifications")
-          .upsert({
-            user_id: userId,
-            phone_verified: true
-          });
-      }
-
-      return { success, error: success ? undefined : "Phone verification failed" };
-    } catch (error) {
-      console.error("Phone verification error:", error);
-      return { success: false, error: "Phone verification failed" };
-    }
+    // No SMS provider is connected: never mark a phone verified
+    // without a real code check.
+    void userId; void phoneNumber;
+    return { success: false, error: "Phone verification is not available yet" };
   }
 
   // Generate tax documents

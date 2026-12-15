@@ -54,17 +54,10 @@ export function useEnhancedMarketPrice(symbol: string) {
           lastUpdate: new Date()
         };
       } catch (error) {
-        console.warn(`Failed to fetch real-time price for ${symbol}, using mock data`);
-        // Return mock data as fallback
-        return {
-          symbol,
-          price: 150.75 + (Math.random() - 0.5) * 10, // Mock price with small variation
-          change: (Math.random() - 0.5) * 5,
-          timestamp: Date.now(),
-          source: 'mock' as const,
-          isRealTime: false,
-          lastUpdate: new Date()
-        };
+        // No real source answered: surface unavailable (null), never a
+        // fabricated price. Callers render an honest "—" state.
+        console.warn(`Failed to fetch real-time price for ${symbol}; showing unavailable`);
+        return null;
       }
     },
     staleTime: PRICE_CACHE_TTL,
